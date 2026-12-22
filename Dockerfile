@@ -1,23 +1,48 @@
 # 1. Use an official, lightweight Python image as a base
-FROM python:3.10-slim
+FROM python:3.13-slim-trixie
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HOME=/tmp
 
 # 2. Set the working directory inside the container
 WORKDIR /app
 
-# 3. Copy the dependency file
-# This is copied before the rest of the code to leverage Docker's cache.
-# If this file doesn't change, Docker won't need to reinstall dependencies.
+# 3. Copy and install Python dependencies
 COPY requirements.txt .
-
-# 4. Install the dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 5. Copy the rest of the application code
-COPY . .
+# 4. Copy application files
+COPY app ./app
+COPY dictionaries ./dictionaries
 
-# 6. Expose the port the application will use
+# 5. Run as an unprivileged non-root user with read-only application code
+RUN adduser --disabled-password --gecos "" --no-create-home appuser \
+    && chown -R root:root /app \
+    && chmod -R a+rX,a-w /app
+
+USER appuser
+
+# 6. Expose the application port and define healthcheck
 EXPOSE 5000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/healthz', timeout=3)" || exit 1
 
-# 7. Define the command to run the application with Gunicorn
-# "app:create_app()" points to the factory function in app/__init__.py
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "app:create_app()"]
+# 7. Run with Gunicorn using hardened worker and HTTP parsing limits
+CMD [ \
+    "gunicorn", \
+    "--bind", "0.0.0.0:5000", \
+    "--workers", "2", \
+    "--threads", "4", \
+    "--timeout", "30", \
+    "--keep-alive", "5", \
+    "--max-requests", "1000", \
+    "--max-requests-jitter", "100", \
+    "--limit-request-line", "4094", \
+    "--limit-request-fields", "50", \
+    "--limit-request-field_size", "4096", \
+    "--no-control-socket", \
+    "--access-logfile", "-", \
+    "--error-logfile", "-", \
+    "app:create_app()" \
+]

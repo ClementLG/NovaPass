@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="w-full max-w-4xl mx-auto text-left space-y-6 py-4">
+    <div class="flex items-center justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-base-content flex items-center gap-2">
+                <span>🔐</span> NovaPass API
+            </h1>
+            <p class="text-sm text-base-content/70 mt-1">
+                OpenAPI 3.0.3 — <a href="/apispec.json" class="link link-primary font-mono">/apispec.json</a>
+            </p>
+        </div>
+        <a href="/" class="btn btn-sm btn-primary">← Back to App</a>
+    </div>
+
+    <div class="card novapass-card shadow-xl">
+        <div class="card-body space-y-4">
+            <div class="flex items-center gap-3">
+                <span class="badge badge-primary font-mono font-bold">POST</span>
+                <code class="text-base font-mono font-semibold">/api/generate</code>
+            </div>
+            <p class="text-sm text-base-content/80">
+                Generates one or more cryptographically secure passwords or passphrases with exact Shannon entropy accounting.
+                Responses always include <code>Cache-Control: no-store</code>.
+            </p>
+            <div class="overflow-x-auto">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Parameter</th>
+                            <th>Type</th>
+                            <th>Default</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody class="font-mono text-xs">
+                        <tr><td>mode</td><td>string</td><td>"password"</td><td class="font-sans"><code>password</code>, <code>passphrase</code>, or <code>key</code></td></tr>
+                        <tr><td>length</td><td>integer</td><td>16 / 4</td><td class="font-sans">Characters (1–1024) or words (1–20). Alias: <code>num_words</code></td></tr>
+                        <tr><td>quantity</td><td>integer</td><td>1</td><td class="font-sans">Number of items to generate (1–100)</td></tr>
+                        <tr><td>upper / lower / digits / symbols</td><td>boolean</td><td>true</td><td class="font-sans">Enable character sets (password mode)</td></tr>
+                        <tr><td>exclude_chars</td><td>string</td><td>""</td><td class="font-sans">Characters to exclude (max 512 chars)</td></tr>
+                        <tr><td>require_all_sets</td><td>boolean</td><td>true</td><td class="font-sans">Guarantee at least 1 char per active set via uniform rejection sampling</td></tr>
+                        <tr><td>dictionary</td><td>string</td><td>—</td><td class="font-sans">Wordlist filename from <code>/api/dictionaries</code> (passphrase mode)</td></tr>
+                        <tr><td>separator</td><td>string</td><td>"-"</td><td class="font-sans">Word separator without control characters (max 32 chars)</td></tr>
+                        <tr><td>include_number</td><td>boolean</td><td>false</td><td class="font-sans">Append a random 2-digit number <code>00–99</code> (+6.6 bits, passphrase mode)</td></tr>
+                        <tr><td>key_format</td><td>string</td><td>"hex"</td><td class="font-sans"><code>hex</code>, <code>base64url</code>, or <code>uuid</code> (key mode)</td></tr>
+                        <tr><td>bits</td><td>integer</td><td>256</td><td class="font-sans"><code>128</code>, <code>192</code>, <code>256</code>, <code>384</code>, or <code>512</code> (key mode)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="bg-base-200/80 rounded-lg p-3 overflow-x-auto">
+                <pre class="text-xs font-mono">curl -X POST http://127.0.0.1:5000/api/generate \
+  -H "Content-Type: application/json" \
+  -d '{"mode": "passphrase", "length": 5, "dictionary": "eff_english_large.txt", "include_number": true}'</pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="card novapass-card shadow-xl">
+        <div class="card-body space-y-3">
+            <div class="flex items-center gap-3">
+                <span class="badge badge-secondary font-mono font-bold">GET</span>
+                <code class="text-base font-mono font-semibold">/api/dictionaries</code>
+            </div>
+            <p class="text-sm text-base-content/80">Returns the sorted JSON array of available <code>.txt</code> dictionary filenames.</p>
+        </div>
+    </div>
+
+    <div class="card novapass-card shadow-xl">
+        <div class="card-body space-y-3">
+            <div class="flex items-center gap-3">
+                <span class="badge badge-secondary font-mono font-bold">GET</span>
+                <code class="text-base font-mono font-semibold">/api/hibp/&lt;prefix&gt;</code>
+            </div>
+            <p class="text-sm text-base-content/80">Privacy-preserving k-Anonymity proxy forwarding only a 5-hex-char SHA-1 prefix to Have I Been Pwned (with <code>Add-Padding: true</code>).</p>
+        </div>
+    </div>
+
+    <div class="card novapass-card shadow-xl">
+        <div class="card-body space-y-3">
+            <div class="flex items-center gap-3">
+                <span class="badge badge-secondary font-mono font-bold">GET</span>
+                <code class="text-base font-mono font-semibold">/healthz</code>
+            </div>
+            <p class="text-sm text-base-content/80">Lightweight health probe returning <code>{"status": "ok"}</code>.</p>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

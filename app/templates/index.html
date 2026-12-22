@@ -4,191 +4,395 @@
 <div class="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 xl:gap-16 items-center">
 
     <div class="flex justify-center lg:justify-end w-full">
-        <div class="card w-full max-w-2xl bg-base-100 shadow-xl glass">
+        <div class="card w-full max-w-2xl novapass-card shadow-2xl">
             <div class="card-body">
-                <h1 class="card-title text-4xl justify-center items-center mb-2">
-                    <span class="text-4xl mr-3">🔐</span>
+                <h1 class="card-title text-4xl justify-center items-center mb-2 tracking-tight">
+                    <button id="vault-logo-btn" type="button" class="vault-logo-btn text-4xl mr-2" aria-label="NovaPass Vault" title="NovaPass">🔐</button>
                     NovaPass
                 </h1>
-                <div class="form-control self-center mb-4">
-                    <label class="label cursor-pointer">
-                        <span class="label-text mr-3">Password</span> 
-                        <input type="checkbox" id="mode-toggle" class="toggle toggle-primary" />
-                        <span class="label-text ml-3">Passphrase</span>
-                    </label>
+
+                <!-- 4-Mode Segmented Switcher -->
+                <div class="self-center mb-3" role="tablist" aria-label="Generation mode">
+                    <div class="inline-flex flex-wrap justify-center rounded-full bg-base-200/80 p-1 border border-base-content/10 gap-1">
+                        <button id="tab-password" type="button" role="tab" aria-selected="true" class="px-3 py-1 rounded-full text-xs sm:text-sm cursor-pointer transition-colors mode-tab-active" data-i18n="mode_password">Password</button>
+                        <button id="tab-passphrase" type="button" role="tab" aria-selected="false" class="px-3 py-1 rounded-full text-xs sm:text-sm cursor-pointer transition-colors opacity-75 hover:opacity-100" data-i18n="mode_passphrase">Passphrase</button>
+                        <button id="tab-key" type="button" role="tab" aria-selected="false" class="px-3 py-1 rounded-full text-xs sm:text-sm cursor-pointer transition-colors opacity-75 hover:opacity-100" data-i18n="mode_key">Key</button>
+                        <button id="tab-analyze" type="button" role="tab" aria-selected="false" class="px-3 py-1 rounded-full text-xs sm:text-sm cursor-pointer transition-colors opacity-75 hover:opacity-100" data-i18n="mode_analyze">Analyze</button>
+                    </div>
                 </div>
-                <div class="form-control mb-2">
-                    <div class="dropdown w-full">
-                        <div tabindex="0" role="button" class="join w-full">
-                            <input id="password-display" type="text" placeholder="Your password will appear here..." class="input input-bordered join-item w-full text-xl text-center" readonly/>
-                            <button id="copy-button" class="btn btn-primary join-item">
-                                <span id="copy-button-text">Copy</span>
-                                <svg id="copy-arrow" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden"><path d="m6 9 6 6 6-6"/></svg>
-                            </button>
-                        </div>
-                        <div tabindex="0" id="password-list-dropdown" class="dropdown-content z-[1] bg-base-200 rounded-box shadow w-full max-h-60 flex flex-col hidden">
-                            <div class="p-2 border-b border-base-300">
-                                <div class="flex justify-between items-center">
-                                    <label class="label cursor-pointer">
-                                        <span class="label-text">Select All</span>
-                                        <input type="checkbox" id="select-all-passwords" class="checkbox checkbox-primary ml-2"/>
-                                    </label>
-                                    <button id="copy-selected-button" class="btn btn-secondary btn-sm">Copy Selected</button>
+
+                <!-- Generator View (Password & Passphrase) -->
+                <div id="generator-view">
+                    <!-- 1-Click Quick Profiles -->
+                    <div id="quick-presets" class="flex flex-wrap justify-center items-center gap-1.5 mb-3">
+                        <button type="button" class="preset-pill" data-preset="standard" data-i18n="preset_standard">Standard</button>
+                        <button type="button" class="preset-pill" data-preset="pin" data-i18n="preset_pin">PIN</button>
+                        <button type="button" class="preset-pill" data-preset="wifi" data-i18n="preset_wifi">Wi-Fi</button>
+                        <button type="button" class="preset-pill" data-preset="apikey" data-i18n="preset_apikey">API Key</button>
+                        <button type="button" class="preset-pill" data-preset="diceware" data-i18n="preset_diceware">Diceware</button>
+                    </div>
+
+                    <div class="flex flex-col mb-2">
+                        <div id="password-dropdown" class="relative w-full">
+                            <div class="join w-full">
+                                <div id="password-display" role="textbox" aria-readonly="true" tabindex="0" class="input join-item w-full text-xl font-mono tracking-wide password-display-box">
+                                    <span class="char-placeholder" data-i18n="placeholder_password">Your password will appear here...</span>
+                                </div>
+                                <button id="qr-button" type="button" class="btn btn-ghost border border-base-content/20 join-item px-3 tooltip" data-tip="Show QR Code" data-i18n-tip="tip_qr" data-i18n-aria="tip_qr" aria-label="Show QR Code">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>
+                                </button>
+                                <button id="copy-button" type="button" class="btn btn-primary join-item rounded-r-single">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                                    <span id="copy-button-text" data-i18n="btn_copy">Copy</span>
+                                </button>
+                                <button id="dropdown-toggle-button" type="button" class="btn btn-primary join-item px-3 hidden" aria-expanded="false" aria-controls="password-list-dropdown" data-i18n-aria="tip_toggle_list" aria-label="Toggle generated passwords list">
+                                    <svg id="copy-arrow" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                                </button>
+                            </div>
+                            <div id="password-list-dropdown" class="absolute left-0 top-full mt-1 z-20 bg-base-200 rounded-box shadow-lg w-full max-h-60 flex flex-col hidden">
+                                <div class="p-2 border-b border-base-300">
+                                    <div class="flex justify-between items-center">
+                                        <label class="flex items-center cursor-pointer py-1 px-1">
+                                            <span class="text-sm text-base-content" data-i18n="btn_select_all">Select All</span>
+                                            <input type="checkbox" id="select-all-passwords" class="checkbox checkbox-primary ml-2"/>
+                                        </label>
+                                        <button id="copy-selected-button" type="button" class="btn btn-secondary btn-sm" data-i18n="btn_copy_selected">Copy Selected</button>
+                                    </div>
+                                </div>
+                                <div id="password-list-items" class="grow overflow-y-auto p-2">
+                                    <!-- Passwords will be inserted here by JS -->
                                 </div>
                             </div>
-                            <div id="password-list-items" class="flex-grow overflow-y-auto p-2">
-                                <!-- Passwords will be inserted here by JS -->
+                        </div>
+                    </div>
+
+                    <div id="strength-indicator" class="space-y-1.5 mb-4">
+                        <progress id="strength-bar" class="progress w-full" value="0" max="128"></progress>
+                        <div class="flex justify-between items-center text-xs gap-2">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span id="strength-text" class="font-bold"></span>
+                                <span id="strength-entropy" class="opacity-65 font-mono"></span>
+                                <button id="entropy-details-toggle" type="button" class="opacity-55 hover:opacity-100 underline decoration-dotted cursor-pointer bg-transparent border-0 p-0 text-xs text-current" aria-expanded="false" aria-controls="entropy-details-panel" data-i18n="btn_details">Details</button>
+                            </div>
+                            <span id="strength-time" class="opacity-75 text-right"></span>
+                        </div>
+                        <p id="strength-warning" class="text-xs text-warning text-left hidden"></p>
+                        <div id="entropy-details-panel" class="hidden mt-2 p-3 rounded-lg bg-base-200/70 border border-base-content/10 text-left text-xs space-y-1.5">
+                            <p id="entropy-advice" class="font-medium text-base-content"></p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 opacity-75">
+                                <div><span class="font-semibold" data-i18n="detail_pool">Pool:</span> <span id="entropy-pool" class="font-mono"></span></div>
+                                <div><span class="font-semibold" data-i18n="detail_guarantee">Guarantee:</span> <span id="entropy-guarantee"></span></div>
+                                <div><span class="font-semibold" data-i18n="detail_fast_hash">Fast hash (10¹¹/s):</span> <span id="entropy-fast-time"></span></div>
+                                <div><span class="font-semibold" data-i18n="detail_slow_hash">Argon2 / bcrypt (10⁴/s):</span> <span id="entropy-slow-time"></span></div>
+                            </div>
+                            <div class="pt-1.5 border-t border-base-content/10">
+                                <button id="phonetic-toggle" type="button" class="opacity-75 hover:opacity-100 underline decoration-dotted cursor-pointer bg-transparent border-0 p-0 text-xs text-current" aria-expanded="false" aria-controls="phonetic-panel" data-i18n="btn_phonetic">Spell (NATO phonetic)</button>
+                                <div id="phonetic-panel" class="hidden mt-2 space-y-1.5">
+                                    <div id="phonetic-output" class="flex flex-wrap gap-1.5"></div>
+                                    <p id="phonetic-truncated" class="text-xs opacity-60 hidden"></p>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-                <div id="strength-indicator" class="space-y-1 mb-4">
-                    <progress id="strength-bar" class="progress w-full" value="0" max="128"></progress>
-                    <div class="flex justify-between text-xs">
-                        <span id="strength-text" class="font-bold"></span>
-                        <span id="strength-time"></span>
-                    </div>
-                </div>
-                <div id="password-options">
-                    <div class="form-control">
-                        <label class="label">
-                            <span class="label-text">Length:</span>
-                            <input type="number" id="length-input" min="{{ config.PASSWORD_MIN_LENGTH }}" max="{{ config.PASSWORD_MAX_LENGTH }}" value="{{ config.PASSWORD_DEFAULT_LENGTH }}" class="input input-sm input-bordered w-20 text-center" />
-                        </label>
-                        <input id="length-slider" type="range" min="{{ config.PASSWORD_MIN_LENGTH }}" max="{{ config.PASSWORD_SLIDER_MAX }}" value="{{ config.PASSWORD_DEFAULT_LENGTH }}" class="range range-primary" />
-                    </div>
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-                        <div class="form-control items-center">
-                            <label class="label cursor-pointer" for="option-upper"><span class="label-text">Uppercase (A-Z)</span></label>
-                            <input id="option-upper" type="checkbox" checked="checked" class="toggle toggle-primary" />
+
+                    <div id="password-options">
+                        <div class="flex flex-col">
+                            <label class="flex items-center justify-between py-2 px-1">
+                                <span class="text-sm text-base-content" data-i18n="label_length">Length:</span>
+                                <input type="number" id="length-input" min="{{ config.PASSWORD_MIN_LENGTH }}" max="{{ config.PASSWORD_MAX_LENGTH }}" value="{{ config.PASSWORD_DEFAULT_LENGTH }}" class="input input-sm w-20 text-center" />
+                            </label>
+                            <input id="length-slider" type="range" min="{{ config.PASSWORD_MIN_LENGTH }}" max="{{ config.PASSWORD_SLIDER_MAX }}" value="{{ config.PASSWORD_DEFAULT_LENGTH }}" class="range range-primary w-full" />
                         </div>
-                        <div class="form-control items-center">
-                            <label class="label cursor-pointer" for="option-lower"><span class="label-text">Lowercase (a-z)</span></label>
-                            <input id="option-lower" type="checkbox" checked="checked" class="toggle toggle-primary" />
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                            <div class="flex flex-col items-center">
+                                <label class="py-2 px-1 cursor-pointer" for="option-upper"><span class="text-sm text-base-content" data-i18n="label_upper">Uppercase (A-Z)</span></label>
+                                <input id="option-upper" type="checkbox" checked="checked" class="toggle toggle-primary" />
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <label class="py-2 px-1 cursor-pointer" for="option-lower"><span class="text-sm text-base-content" data-i18n="label_lower">Lowercase (a-z)</span></label>
+                                <input id="option-lower" type="checkbox" checked="checked" class="toggle toggle-primary" />
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <label class="py-2 px-1 cursor-pointer" for="option-digits"><span class="text-sm text-base-content" data-i18n="label_digits">Numbers (0-9)</span></label>
+                                <input id="option-digits" type="checkbox" checked="checked" class="toggle toggle-primary" />
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <label class="py-2 px-1 cursor-pointer" for="option-symbols"><span class="text-sm text-base-content" data-i18n="label_symbols">Symbols (!@#$)</span></label>
+                                <input id="option-symbols" type="checkbox" checked="checked" class="toggle toggle-primary" />
+                            </div>
                         </div>
-                        <div class="form-control items-center">
-                            <label class="label cursor-pointer" for="option-digits"><span class="label-text">Numbers (0-9)</span></label>
-                            <input id="option-digits" type="checkbox" checked="checked" class="toggle toggle-primary" />
+                        <div class="flex flex-col w-full mt-4">
+                            <div class="flex items-center justify-between py-2 px-1">
+                                <label for="exclude-input"><span class="text-sm text-base-content" data-i18n="label_exclude">Exclude Characters:</span></label>
+                                <div class="flex items-center gap-2 text-xs">
+                                    <span id="exclude-count" class="opacity-60 font-mono"></span>
+                                    <button id="clear-exclude-btn" type="button" class="link link-hover opacity-70 hidden" data-i18n="btn_clear">Clear</button>
+                                </div>
+                            </div>
+                            <input type="text" id="exclude-input" placeholder="e.g., iIlL1oO0|" maxlength="512" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="input w-full font-mono" />
                         </div>
-                        <div class="form-control items-center">
-                            <label class="label cursor-pointer" for="option-symbols"><span class="label-text">Symbols (!@#$)</span></label>
-                            <input id="option-symbols" type="checkbox" checked="checked" class="toggle toggle-primary" />
+                        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 mt-2 px-1">
+                            <label class="flex items-center cursor-pointer py-1">
+                                <input type="checkbox" id="exclude-confusable-toggle" class="toggle toggle-sm toggle-primary mr-2" />
+                                <span class="text-xs sm:text-sm text-base-content"><span data-i18n="preset_confusable">Confusable</span> <span class="opacity-60 font-mono text-xs">(I l 1 O 0 |)</span></span>
+                            </label>
+                            <label class="flex items-center cursor-pointer py-1">
+                                <input type="checkbox" id="exclude-shell-toggle" class="toggle toggle-sm toggle-primary mr-2" />
+                                <span class="text-xs sm:text-sm text-base-content" data-i18n="preset_shell_safe">URL / Shell-safe</span>
+                            </label>
                         </div>
                     </div>
-                    <div class="form-control w-full mt-4">
-                        <label class="label" for="exclude-input"><span class="label-text">Exclude Characters:</span></label>
-                        <input type="text" id="exclude-input" placeholder="e.g., O0Il" class="input input-bordered w-full" />
+
+                    <div id="passphrase-options" class="hidden space-y-4">
+                        <div class="flex flex-col">
+                            <label class="flex items-center justify-between py-2 px-1">
+                                <span class="text-sm text-base-content" data-i18n="label_num_words">Number of words:</span>
+                                <input type="number" id="pp-length-input" min="{{ config.PASSPHRASE_MIN_WORDS }}" max="{{ config.PASSPHRASE_MAX_WORDS }}" value="{{ config.PASSPHRASE_DEFAULT_WORDS }}" class="input input-sm w-20 text-center" />
+                            </label>
+                            <input type="range" id="pp-length-slider" min="{{ config.PASSPHRASE_MIN_WORDS }}" max="{{ config.PASSPHRASE_SLIDER_MAX }}" value="{{ config.PASSPHRASE_DEFAULT_WORDS }}" class="range range-primary w-full" />
+                        </div>
+                        <div class="flex flex-col">
+                            <label class="flex items-center justify-between py-2 px-1" for="dictionary-select">
+                                <span class="text-sm text-base-content" data-i18n="label_dictionary">Dictionary:</span>
+                            </label>
+                            <select id="dictionary-select" class="select w-full"></select>
+                        </div>
+                        <div class="flex flex-col">
+                            <label class="flex items-center justify-between py-2 px-1" for="passphrase-separator-input">
+                                <span class="text-sm text-base-content" data-i18n="label_separator">Separator:</span>
+                            </label>
+                            <input type="text" id="passphrase-separator-input" value="-" maxlength="32" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="input w-full font-mono" />
+                        </div>
+                        <div class="flex flex-col items-start px-1">
+                            <label class="flex items-center cursor-pointer py-1">
+                                <input type="checkbox" id="passphrase-number-toggle" class="toggle toggle-sm toggle-primary mr-2" />
+                                <span class="text-xs sm:text-sm text-base-content" data-i18n="label_include_number">Add random number (00-99, +6.6 bits)</span>
+                            </label>
+                        </div>
                     </div>
-                    <div class="form-control items-start mt-2">
-                        <label class="label cursor-pointer">
-                            <input type="checkbox" id="exclude-confusable-toggle" class="toggle toggle-primary mr-2" />
-                            <span class="label-text">Exclude confusable characters (e.g., I, l, 1, O, 0)</span>
+
+                    <div id="key-options" class="hidden space-y-4">
+                        <div class="flex flex-col">
+                            <label class="flex items-center justify-between py-2 px-1" for="key-format-select">
+                                <span class="text-sm text-base-content" data-i18n="label_key_format">Format:</span>
+                            </label>
+                            <select id="key-format-select" class="select w-full font-mono">
+                                <option value="hex" data-i18n="key_fmt_hex">Hex (0-9, a-f)</option>
+                                <option value="base64url" data-i18n="key_fmt_base64url">Base64URL (URL-safe)</option>
+                                <option value="uuid" data-i18n="key_fmt_uuid">UUID v4 (RFC 4122)</option>
+                            </select>
+                        </div>
+                        <div id="key-bits-group" class="flex flex-col">
+                            <label class="flex items-center justify-between py-2 px-1" for="key-bits-select">
+                                <span class="text-sm text-base-content" data-i18n="label_key_bits">Entropy / Key size:</span>
+                            </label>
+                            <select id="key-bits-select" class="select w-full font-mono">
+                                <option value="128">128 bits</option>
+                                <option value="192">192 bits</option>
+                                <option value="256" selected>256 bits</option>
+                                <option value="384">384 bits</option>
+                                <option value="512">512 bits</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 mt-4 px-1">
+                        <label class="flex items-center gap-2">
+                            <span class="text-sm text-base-content" data-i18n="label_quantity">Number of passwords:</span>
+                            <input type="number" id="quantity-input" min="1" max="{{ config.MAX_QUANTITY }}" value="1" class="input input-sm w-20 text-center" />
                         </label>
+                        <label class="flex items-center cursor-pointer py-1">
+                            <input type="checkbox" id="clipboard-autoclear-toggle" class="toggle toggle-xs toggle-primary mr-2" />
+                            <span class="text-xs text-base-content/80" data-i18n="label_autoclear">Auto-clear clipboard (30s)</span>
+                        </label>
+                    </div>
+                    <div class="card-actions justify-center mt-6">
+                        <button id="generate-button" type="button" class="btn btn-primary btn-wide text-lg gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                            <span data-i18n="btn_generate">Generate</span>
+                        </button>
+                        <div id="export-actions" class="flex flex-wrap justify-center gap-2 hidden">
+                            <button id="export-csv-button" type="button" class="btn btn-secondary btn-sm" data-i18n="btn_export_csv">Export CSV</button>
+                            <button id="export-txt-button" type="button" class="btn btn-outline btn-sm" data-i18n="btn_export_txt">Export TXT</button>
+                        </div>
                     </div>
                 </div>
-                <div id="passphrase-options" class="hidden space-y-4">
-                    <div class="form-control">
-                        <label class="label">
-                            <span class="label-text">Number of words:</span>
-                            <input type="number" id="pp-length-input" min="{{ config.PASSPHRASE_MIN_WORDS }}" max="{{ config.PASSPHRASE_MAX_WORDS }}" value="{{ config.PASSPHRASE_DEFAULT_WORDS }}" class="input input-sm input-bordered w-20 text-center" />
-                        </label>
-                        <input type="range" id="pp-length-slider" min="{{ config.PASSPHRASE_MIN_WORDS }}" max="{{ config.PASSPHRASE_SLIDER_MAX }}" value="{{ config.PASSPHRASE_DEFAULT_WORDS }}" class="range range-primary" />
+
+                <!-- 100% Local Password Analyzer View -->
+                <div id="analyze-panel" class="hidden space-y-4 text-left">
+                    <div class="flex items-center justify-center">
+                        <span class="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-base-200/80 border border-base-content/10 opacity-80">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            <span data-i18n="analyze_badge">100% local — never sent to server</span>
+                        </span>
                     </div>
-                    <div class="form-control">
-                        <label class="label" for="dictionary-select">
-                            <span class="label-text">Dictionary:</span>
-                        </label>
-                        <select id="dictionary-select" class="select select-bordered w-full"></select>
+                    <form id="analyze-form" class="flex flex-col" autocomplete="off">
+                        <label class="py-1 px-1 text-sm text-base-content" for="analyze-input" data-i18n="analyze_label">Password to analyze:</label>
+                        <div class="join w-full">
+                            <input id="analyze-input" type="password" placeholder="Type or paste a password to audit locally..." data-i18n-placeholder="analyze_placeholder" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="input join-item w-full font-mono text-base" />
+                            <button id="analyze-toggle-vis" type="button" class="btn btn-ghost border border-base-content/20 join-item px-3" data-i18n-aria="analyze_toggle_vis" aria-label="Show / Hide password">
+                                <svg id="analyze-eye-show" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+                                <svg id="analyze-eye-hide" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>
+                            </button>
+                        </div>
+                    </form>
+
+                    <p id="analyze-empty-hint" class="text-xs text-base-content/70 leading-relaxed" data-i18n="analyze_empty_hint">
+                        Enter any password above to inspect its estimated entropy, character diversity, and common pitfalls — completely offline in your browser.
+                    </p>
+
+                    <div id="analyze-results" class="hidden space-y-3">
+                        <div class="space-y-1.5">
+                            <progress id="analyze-bar" class="progress w-full" value="0" max="128"></progress>
+                            <div class="flex justify-between items-center text-xs">
+                                <div>
+                                    <span id="analyze-text" class="font-bold"></span>
+                                    <span id="analyze-entropy" class="opacity-65 font-mono ml-1.5"></span>
+                                </div>
+                                <span id="analyze-time" class="opacity-75"></span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                            <span id="analyze-cls-upper" class="px-2 py-1 rounded bg-base-200/70 text-center opacity-50" data-i18n="analyze_cls_upper">Uppercase</span>
+                            <span id="analyze-cls-lower" class="px-2 py-1 rounded bg-base-200/70 text-center opacity-50" data-i18n="analyze_cls_lower">Lowercase</span>
+                            <span id="analyze-cls-digits" class="px-2 py-1 rounded bg-base-200/70 text-center opacity-50" data-i18n="analyze_cls_digits">Numbers</span>
+                            <span id="analyze-cls-symbols" class="px-2 py-1 rounded bg-base-200/70 text-center opacity-50" data-i18n="analyze_cls_symbols">Symbols</span>
+                        </div>
+
+                        <div class="p-3 rounded-lg bg-base-200/70 border border-base-content/10 text-xs space-y-1.5">
+                            <p id="analyze-advice" class="font-medium text-base-content"></p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 opacity-75">
+                                <div><span class="font-semibold" data-i18n="detail_pool">Pool:</span> <span id="analyze-pool" class="font-mono"></span></div>
+                                <div><span class="font-semibold" data-i18n="detail_slow_hash">Argon2 / bcrypt (10⁴/s):</span> <span id="analyze-slow-time"></span></div>
+                            </div>
+                            <div class="pt-1">
+                                <span class="font-semibold" data-i18n="analyze_findings_title">Observations:</span>
+                                <ul id="analyze-findings" class="list-disc list-inside mt-1 space-y-0.5 opacity-85"></ul>
+                            </div>
+                        </div>
+
+                        {% if config.ENABLE_HIBP %}
+                        <div class="pt-1 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <button id="hibp-check-btn" type="button" class="btn btn-outline btn-xs gap-1.5" data-i18n="btn_hibp_check">Check known breaches (HIBP k-Anonymity)</button>
+                                <span class="text-[11px] opacity-60" data-i18n="hibp_privacy_note">Opt-in · sends only 5 SHA-1 prefix chars</span>
+                            </div>
+                            <div id="hibp-result" class="hidden p-2.5 rounded-lg text-xs font-medium border"></div>
+                        </div>
+                        {% endif %}
                     </div>
-                    <div class="form-control">
-                        <label class="label" for="passphrase-separator-input">
-                            <span class="label-text">Separator:</span>
-                        </label>
-                        <input type="text" id="passphrase-separator-input" value="-" class="input input-bordered w-full" />
-                    </div>
-                </div>
-                <div class="form-control mt-4">
-                    <label class="label">
-                        <span class="label-text">Number of passwords:</span>
-                        <input type="number" id="quantity-input" min="1" max="{{ config.MAX_QUANTITY }}" value="1" class="input input-sm input-bordered w-20 text-center" />
-                    </label>
-                </div>
-                <div class="card-actions justify-center mt-6">
-                    <button id="generate-button" class="btn btn-primary btn-wide text-lg">Generate</button>
-                    <button id="export-csv-button" class="btn btn-secondary btn-wide text-lg hidden">Export CSV</button>
                 </div>
             </div>
         </div>
     </div>
 
     <div class="hidden lg:flex flex-col text-left">
-        <h2 class="text-5xl font-bold text-base-content leading-tight">
-            Generate <br/>
-            <span id="dynamic-word-container" class="text-neutral">
-                <span id="dynamic-word"></span>
-                <span class="blinking-cursor">|</span>
+        <h2 class="text-5xl xl:text-6xl font-bold text-base-content leading-tight tracking-tight">
+            <span data-i18n="slogan_prefix">Generate</span> <br/>
+            <span id="dynamic-word-container">
+                <span id="dynamic-word" class="slogan-accent"></span><span class="blinking-cursor">|</span>
             </span>
-            <br/> Passwords.
+            <br/> <span data-i18n="slogan_suffix">Passwords.</span>
         </h2>
-        <p class="text-base-content text-opacity-70 mt-4">
+        <p class="text-base-content/75 mt-4 text-lg max-w-md" data-i18n="slogan_subtitle">
             Create strong, secure, and unique passwords and passphrases&nbsp;instantly.
         </p>
+        <div class="flex flex-wrap items-center gap-4 mt-6 text-base-content">
+            <span class="kbd-hint"><span class="kbd-key">G</span> <span data-i18n="kbd_generate">Generate</span></span>
+            <span class="kbd-hint"><span class="kbd-key">C</span> <span data-i18n="kbd_copy">Copy</span></span>
+            <span class="kbd-hint"><span class="kbd-key">M</span> <span data-i18n="kbd_mode">Switch mode</span></span>
+        </div>
     </div>
 
 </div>
 
-<footer class="mt-8 text-center lg:fixed lg:bottom-4 lg:right-4 text-base-content text-opacity-70">
+<footer class="mt-8 text-center lg:fixed lg:bottom-4 lg:right-4 text-base-content/75">
     <div class="flex justify-center items-center space-x-4">
-        <a href="https://github.com/ClementLG/NovaPass" target="_blank" rel="noopener noreferrer" class="tooltip" data-tip="GitHub Project">
+        <button id="lang-toggle-btn" type="button" class="tooltip cursor-pointer bg-transparent border border-current rounded px-1.5 py-0.5 text-xs font-mono font-semibold hover:opacity-70" data-tip="Switch Language (FR / EN)" data-i18n-tip="tip_lang" data-i18n-aria="tip_lang" aria-label="Switch Language">EN</button>
+        <button id="theme-toggle-btn" type="button" class="tooltip cursor-pointer bg-transparent border-0 p-0 text-current" data-tip="Switch Theme" data-i18n-tip="tip_theme" data-i18n-aria="tip_theme" aria-label="Switch light and dark theme">
+            <svg id="theme-icon-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 hover:opacity-70 hidden"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg id="theme-icon-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 hover:opacity-70 hidden"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+        <a href="https://github.com/ClementLG/NovaPass" target="_blank" rel="noopener noreferrer" class="tooltip" data-tip="GitHub Project" data-i18n-tip="tip_github">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 hover:opacity-70"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
         </a>
-        <a href="/apidocs" target="_blank" rel="noopener noreferrer" class="tooltip" data-tip="API Docs">
+        {% if config.ENABLE_SWAGGER %}
+        <a href="/apidocs" target="_blank" rel="noopener noreferrer" class="tooltip" data-tip="API Docs" data-i18n-tip="tip_apidocs">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 hover:opacity-70"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
         </a>
-        <a id="help-icon" href="#" class="tooltip" data-tip="Help">
+        {% endif %}
+        <a id="help-icon" href="#" class="tooltip" data-tip="Help" data-i18n-tip="tip_help">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 hover:opacity-70"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>
         </a>
-        <a id="info-icon" href="#" class="tooltip" data-tip="Information & Sources">
+        <a id="info-icon" href="#" class="tooltip" data-tip="Information & Sources" data-i18n-tip="tip_info">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 hover:opacity-70"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
         </a>
     </div>
 </footer>
 
+<dialog id="qr_modal" class="modal">
+  <div class="modal-box text-center space-y-3">
+    <h3 class="font-bold text-lg" data-i18n="qr_title">Ephemeral QR Code</h3>
+    <div class="flex justify-center">
+        <label class="flex items-center cursor-pointer py-1">
+            <input type="checkbox" id="qr-wifi-toggle" class="toggle toggle-sm toggle-primary mr-2" />
+            <span class="text-xs sm:text-sm text-base-content" data-i18n="qr_wifi_toggle">Wi-Fi QR Code (WPA/WPA2)</span>
+        </label>
+    </div>
+    <div id="qr-wifi-fields" class="hidden space-y-2 text-left max-w-xs mx-auto">
+        <input id="qr-wifi-ssid" type="text" maxlength="32" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Wi-Fi network name (SSID)" data-i18n-placeholder="qr_wifi_ssid_placeholder" class="input input-sm w-full font-mono" />
+        <label class="flex items-center cursor-pointer text-xs opacity-80">
+            <input type="checkbox" id="qr-wifi-hidden" class="checkbox checkbox-xs checkbox-primary mr-2" />
+            <span data-i18n="qr_wifi_hidden">Hidden network</span>
+        </label>
+    </div>
+    <div id="qr-container" class="py-2 flex justify-center items-center min-h-40"></div>
+    <p class="text-xs opacity-70" data-i18n="qr_note">Generated 100% locally in your browser — never sent over the network.</p>
+    <div class="modal-action justify-center">
+      <form method="dialog">
+        <button class="btn btn-sm" data-i18n="btn_close">Close</button>
+      </form>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="help_modal" class="modal">
-  <div class="modal-box">
-    <h3 class="font-bold text-lg">Help</h3>
-    <p class="py-4">
-        <strong>Password Mode:</strong> Generate a classic password with random characters. Use the options to customize length, character sets (uppercase, lowercase, numbers, symbols), and exclude specific characters.
-    </p>
-    <p class="py-4">
-        <strong>Passphrase Mode:</strong> Generate a memorable and secure passphrase made of several words. Choose the number of words, the dictionary, and the character used to separate them.
-    </p>
-     <p class="py-2">
-        <strong>Strength Indicator:</strong> Shows the estimated time an attacker would need to guess your password.
-    </p>
+  <div class="modal-box text-left space-y-2">
+    <h3 class="font-bold text-lg" data-i18n="help_title">Help</h3>
+    <p class="text-sm" data-i18n="help_pw">Password Mode: Generates cryptographically random passwords (CSPRNG) and guarantees at least one character from every active set when length allows.</p>
+    <p class="text-sm" data-i18n="help_pp">Passphrase Mode: Draws random words uniformly from a wordlist (Diceware).</p>
+    <p class="text-sm" data-i18n="help_analyze">Analyze Mode: Audits any password 100% locally in your browser without sending anything to the server.</p>
+    <p class="text-sm" data-i18n="help_entropy">Entropy: Measured in bits (H ≈ L × log₂(N)). Aim for 80+ bits for critical accounts.</p>
+    <p class="text-sm" data-i18n="help_shortcuts">Shortcuts: Press G to generate, C to copy, or M to switch mode.</p>
     <div class="modal-action">
       <form method="dialog">
-        <button class="btn">Close</button>
+        <button class="btn" data-i18n="btn_close">Close</button>
       </form>
     </div>
   </div>
 </dialog>
 
 <dialog id="info_modal" class="modal">
-  <div class="modal-box">
-    <h3 class="font-bold text-lg">Information & Sources</h3>
-    <p class="py-4"><strong>NovaPass</strong> is a password generator built with Python, Flask, and daisyUI.</p>
-    <div class="divider">Wordlist Sources</div>
-    <ul class="list-disc list-inside">
-        <li>French wordlist: Based on the <a href="https://github.com/mbelivo/diceware-wordlists-fr" target="_blank" rel="noopener" class="link">alt Diceware list</a>, adapted for French.</li>
-        <li>English wordlist: Based on a list of common nouns from <a href="https://www.ef.fr/ressources-anglais/vocabulaire-anglais/top-3000/" target="_blank" rel="noopener" class="link">ef.com</a>.</li>
+  <div class="modal-box text-left">
+    <h3 class="font-bold text-lg" data-i18n="info_title">Information & Sources</h3>
+    <p class="py-3 text-sm" data-i18n="info_desc">NovaPass is an open-source password &amp; passphrase utility built with Python, Flask, Tailwind CSS, and daisyUI.</p>
+    <div class="divider text-xs" data-i18n="info_wordlists">Wordlist Sources</div>
+    <ul class="list-disc list-inside text-sm space-y-1">
+        <li><a href="https://github.com/mbelivo/diceware-wordlists-fr" target="_blank" rel="noopener noreferrer" class="link" data-i18n="info_fr_list">French wordlist: Based on the alt Diceware list (7,776 words).</a></li>
+        <li><a href="https://www.eff.org/dice" target="_blank" rel="noopener noreferrer" class="link" data-i18n="info_en_list">English wordlist: Official EFF Large Wordlist (7,776 words).</a></li>
     </ul>
     <div class="modal-action">
       <form method="dialog">
-        <button class="btn">Close</button>
+        <button class="btn" data-i18n="btn_close">Close</button>
       </form>
     </div>
   </div>
 </dialog>
 
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/qrcode.js') }}"></script>
+<script src="{{ static_url('js/main.js') }}"></script>
 {% endblock %}

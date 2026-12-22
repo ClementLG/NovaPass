@@ -1,0 +1,42 @@
+services:
+  novapass-web:
+    build: .
+    ports:
+      # Bound to localhost only so dev instance is not exposed on the LAN
+      - "127.0.0.1:5000:5000"
+
+    # Auto-reload on Python/template changes in local development
+    command:
+      - gunicorn
+      - --bind
+      - 0.0.0.0:5000
+      - --workers
+      - "1"
+      - --threads
+      - "4"
+      - --reload
+      - --no-control-socket
+      - --access-logfile
+      - "-"
+      - --error-logfile
+      - "-"
+      - app:create_app()
+
+    environment:
+      - ENABLE_SWAGGER=true
+      - TRUSTED_PROXY_HOPS=0
+      - SESSION_COOKIE_SECURE=false
+      - RATE_LIMIT_ENABLED=false
+
+    # Keep prod-like container hardening while developing locally
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,nodev,size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+    volumes:
+      - ./app:/app/app:ro
+      - ./dictionaries:/app/dictionaries:ro
