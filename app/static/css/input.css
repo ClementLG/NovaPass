@@ -6,6 +6,26 @@
     themes: bumblebee --default, luxury --prefersdark;
 }
 
+/* Refined, calmer Nova Gold palettes (less saturated, higher visual comfort) */
+[data-theme="bumblebee"] {
+    --color-primary: oklch(77% 0.115 84);
+    --color-primary-content: oklch(24% 0.03 70);
+    --color-secondary: oklch(72% 0.08 65);
+    --color-secondary-content: oklch(22% 0.02 65);
+    --color-base-content: oklch(24% 0.015 260);
+}
+
+[data-theme="luxury"] {
+    --color-base-100: oklch(16% 0.012 260);
+    --color-base-200: oklch(20% 0.014 260);
+    --color-base-300: oklch(25% 0.016 260);
+    --color-base-content: oklch(88% 0.02 82);
+    --color-primary: oklch(78% 0.105 82);
+    --color-primary-content: oklch(18% 0.02 75);
+    --color-secondary: oklch(68% 0.075 68);
+    --color-secondary-content: oklch(18% 0.02 70);
+}
+
 #copy-button {
     display: inline-flex;
     align-items: center;
