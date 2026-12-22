@@ -5,30 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NovaPass - Password Generator</title>
 
-    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ static_url('favicon.svg') }}">
 
-    <link href="{{ url_for('static', filename='css/output.css') }}" rel="stylesheet">
+    <link href="{{ static_url('css/output.css') }}" rel="stylesheet">
 
-    <link href="{{ url_for('static', filename='css/animation.css') }}" rel="stylesheet">
+    <link href="{{ static_url('css/animation.css') }}" rel="stylesheet">
 
-    <script>
-      (function() {
-        const lightTheme = 'bumblebee';
-        const darkTheme = 'luxury';
-
-        const applyTheme = (isDark) => {
-          const theme = isDark ? darkTheme : lightTheme;
-          document.documentElement.setAttribute('data-theme', theme);
-        };
-
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
-        applyTheme(prefersDark.matches);
-
-        prefersDark.addEventListener('change', (e) => {
-          applyTheme(e.matches);
-        });
-      })();
-    </script>
+    <script src="{{ static_url('js/theme.js') }}"></script>
 </head>
 <body class="flex flex-col items-center justify-start lg:justify-center min-h-screen font-sans py-4">
 
@@ -36,6 +19,6 @@
         {% block content %}{% endblock %}
     </div>
 
-    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ static_url('js/main.js') }}"></script>
 </body>
 </html>

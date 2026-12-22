@@ -10,6 +10,11 @@ def index():
     return render_template('index.html')
 
 
+@main.route('/healthz')
+def healthz():
+    return jsonify({"status": "ok"}), 200
+
+
 @main.route('/api/dictionaries')
 def get_dictionaries():
     """
@@ -24,15 +29,27 @@ def get_dictionaries():
             type: string
     """
     try:
-        dict_path = current_app.config['DICTIONARY_DIR']
-        if not os.path.exists(dict_path):
+        dict_path = os.path.realpath(current_app.config['DICTIONARY_DIR'])
+        if not os.path.isdir(dict_path):
             return jsonify([])
 
-        # Only list .txt files for security
-        available_dicts = [f for f in os.listdir(dict_path) if f.endswith('.txt')]
-        return jsonify(available_dicts)
+        # Only list regular .txt files residing inside DICTIONARY_DIR (no symlink escapes)
+        available_dicts = []
+        for filename in os.listdir(dict_path):
+            if not filename.endswith('.txt'):
+                continue
+            full_path = os.path.realpath(os.path.join(dict_path, filename))
+            try:
+                if os.path.commonpath([dict_path, full_path]) != dict_path:
+                    continue
+            except ValueError:
+                continue
+            if os.path.isfile(full_path):
+                available_dicts.append(filename)
+
+        return jsonify(sorted(available_dicts))
     except Exception as e:
-        print(f"Error reading dictionaries: {e}")
+        current_app.logger.error("Error reading dictionaries: %s", e)
         return jsonify([]), 500
 
 
@@ -52,31 +69,62 @@ def api_generate_password():
           properties:
             mode:
               type: string
-              description: The generation mode (e.g., 'password', 'passphrase')
+              description: The generation mode ('password' or 'passphrase')
               enum: ['password', 'passphrase']
             length:
               type: integer
               description: The length of the password or the number of words for a passphrase
+            num_words:
+              type: integer
+              description: Alias for length in passphrase mode
             quantity:
               type: integer
               description: The number of passwords to generate
+            upper:
+              type: boolean
+              description: Include uppercase letters (password mode)
+            lower:
+              type: boolean
+              description: Include lowercase letters (password mode)
+            digits:
+              type: boolean
+              description: Include digits (password mode)
+            symbols:
+              type: boolean
+              description: Include symbols (password mode)
             dictionary:
               type: string
               description: The dictionary to use for passphrase generation
+            separator:
+              type: string
+              description: Separator between words (passphrase mode)
             exclude_chars:
               type: string
               description: Characters to exclude from the password
     responses:
       200:
         description: A list of generated passwords
+      400:
+        description: Invalid request parameters
     """
-    options = request.get_json()
+    try:
+        raw_options = request.get_json(silent=True)
+    except RecursionError:
+        return jsonify({"error": "Invalid JSON payload."}), 400
+
+    if not isinstance(raw_options, dict):
+        return jsonify({"error": "Invalid JSON payload. Expected a JSON object."}), 400
+
+    options = dict(raw_options)
     if 'num_words' in options:
         options['length'] = options.pop('num_words')
 
     # Get the mode and pass all other options
     mode = options.pop('mode', 'password')
 
-    result_data = generate(mode=mode, **options)
+    try:
+        result_data = generate(mode=mode, **options)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
 
     return jsonify(result_data)

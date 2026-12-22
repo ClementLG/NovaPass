@@ -4,13 +4,35 @@ services:
     # Tells Compose to build the image using the Dockerfile
     # in the current directory ('.')
     build: .
+    restart: unless-stopped
 
     # Maps port 5000 on your host machine to port 5000 in the container
     #ports:
       #- "5000:5000"
 
-    # Mounts local directories into the container.
-    # This is very useful for development: any change to your local code
-    # will be immediately reflected in the container without needing to rebuild the image.
+    # Internet-facing & reverse-proxy security configuration
+    environment:
+      - ENABLE_SWAGGER=false
+      - TRUSTED_PROXY_HOPS=1
+      - RATE_LIMIT_ENABLED=true
+      - RATE_LIMIT_WINDOW_SECONDS=60
+      - RATE_LIMIT_GENERATE=60
+      - RATE_LIMIT_DICTIONARIES=30
+      # Uncomment and set to your public domain(s) to block Host header spoofing:
+      # - TRUSTED_HOSTS=novapass.example.com
+
+    # Container security & resource hardening
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,nodev,size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
+    cpus: 1.0
+
+    # Mounts local dictionaries read-only into the container.
     volumes:
-      - ./dictionaries:/app/dictionaries
+      - ./dictionaries:/app/dictionaries:ro

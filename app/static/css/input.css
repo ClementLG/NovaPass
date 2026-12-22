@@ -1,16 +1,24 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-.dropdown-content.hidden {
-    display: none;
-}
-.password-checkbox:checked {
-    --chkbg: oklch(var(--p));
-    --chkfg: oklch(var(--pc));
+@import "tailwindcss";
+@source "../../templates";
+@source "../js";
+
+@plugin "daisyui" {
+    themes: bumblebee --default, luxury --prefersdark;
 }
 
 #copy-button {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
+}
+
+#copy-button.rounded-r-single {
+    border-start-end-radius: var(--radius-field, 0.5rem);
+    border-end-end-radius: var(--radius-field, 0.5rem);
+}
+
+.clipboard-helper {
+    position: fixed;
+    opacity: 0;
+    pointer-events: none;
 }
