@@ -101,6 +101,9 @@ def api_generate_password():
             exclude_chars:
               type: string
               description: Characters to exclude from the password
+            require_all_sets:
+              type: boolean
+              description: Ensure at least one character from each active set when length allows (default true)
     responses:
       200:
         description: A list of generated passwords

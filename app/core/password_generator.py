@@ -6,9 +6,14 @@ import string
 from flask import current_app, has_app_context
 from app.config import Config
 
-SYMBOLS = '!@#$%^&*()_+-=[]{}|;'
+SYMBOLS = '!@#$%^&*()_+-=[]{}|;:,.?~'
 MAX_SEPARATOR_LENGTH = 32
-ALLOWED_PASSWORD_OPTIONS = frozenset({'length', 'upper', 'lower', 'digits', 'symbols', 'exclude_chars'})
+MAX_REJECTION_ATTEMPTS = 200
+FAST_HASH_GUESSES_PER_SEC = 100_000_000_000  # 10^11 guesses/s (GPU cluster vs fast unsalted hash)
+SLOW_HASH_GUESSES_PER_SEC = 10_000           # 10^4 guesses/s (Argon2id / bcrypt)
+ALLOWED_PASSWORD_OPTIONS = frozenset({
+    'length', 'upper', 'lower', 'digits', 'symbols', 'exclude_chars', 'require_all_sets',
+})
 ALLOWED_PASSPHRASE_OPTIONS = frozenset({'length', 'separator', 'dictionary'})
 
 
@@ -71,45 +76,155 @@ def _format_duration(seconds: float) -> str:
     return "centuries"
 
 
-def get_strength_from_entropy(entropy, *, empty: bool = False):
-    """Calculates password strength based on a given entropy value."""
+def _estimate_crack_time(entropy: float, guesses_per_second: int) -> str:
+    """Estimates average brute-force crack time (50% keyspace = 2^(H-1) guesses)."""
+    if entropy <= 0:
+        return "instantly"
+    # Prevent float overflow; above 128 bits any attacker profile is astronomical
+    if entropy > 128:
+        return "centuries"
+    avg_seconds = (2 ** (entropy - 1)) / guesses_per_second
+    return _format_duration(avg_seconds)
+
+
+def _exact_constrained_entropy(length: int, class_sizes: list[int]) -> float:
+    """
+    Computes exact Shannon entropy (in bits) for a uniform draw of length `length`
+    containing at least one character from each active class using Inclusion-Exclusion.
+    """
+    k = len(class_sizes)
+    total_pool = sum(class_sizes)
+    if total_pool <= 0 or length <= 0:
+        return 0.0
+    if k <= 1 or length < k:
+        return length * math.log2(total_pool)
+
+    valid_combinations = 0
+    for mask in range(1 << k):
+        omitted = sum(class_sizes[i] for i in range(k) if mask & (1 << i))
+        term = (total_pool - omitted) ** length
+        if mask.bit_count() % 2 == 1:
+            valid_combinations -= term
+        else:
+            valid_combinations += term
+
+    return math.log2(valid_combinations) if valid_combinations > 0 else 0.0
+
+
+def get_strength_from_entropy(
+    entropy,
+    *,
+    empty: bool = False,
+    pool_size: int = 0,
+    pool_unit: str = 'chars',
+    excluded_count: int = 0,
+    active_sets: int = 0,
+    required_all_sets: bool = False,
+    warnings: list[str] | None = None,
+):
+    """Calculates password strength, crack-time estimates, and educational metadata."""
     if empty or entropy < 0:
-        return {"text": "", "time_to_crack": "", "entropy": 0}
+        return {
+            "text": "",
+            "time_to_crack": "",
+            "time_to_crack_slow": "",
+            "entropy": 0,
+            "pool_size": pool_size,
+            "pool_unit": pool_unit,
+            "excluded_count": excluded_count,
+            "active_sets": active_sets,
+            "required_all_sets": required_all_sets,
+            "advice": "",
+            "warnings": warnings or [],
+        }
+
     if entropy == 0:
-        return {"text": "Very Weak", "time_to_crack": "~ instantly to crack", "entropy": 0}
+        return {
+            "text": "Very Weak",
+            "time_to_crack": "~ instantly to crack",
+            "time_to_crack_slow": "~ instantly to crack",
+            "entropy": 0,
+            "pool_size": pool_size,
+            "pool_unit": pool_unit,
+            "excluded_count": excluded_count,
+            "active_sets": active_sets,
+            "required_all_sets": required_all_sets,
+            "advice": "Zero entropy — only one possible combination exists.",
+            "warnings": warnings or [],
+        }
 
-    # For very high entropy, the time to crack is effectively infinite and can cause overflow
-    if entropy > 128:  # 128 bits is already astronomically secure
-        time_str = "centuries"
-    else:
-        # Time to crack estimation (assuming 1 trillion guesses per second)
-        guesses_per_second = 1_000_000_000_000
-        seconds_to_crack = (2 ** entropy) / guesses_per_second
-        time_str = _format_duration(seconds_to_crack)
+    fast_time = _estimate_crack_time(entropy, FAST_HASH_GUESSES_PER_SEC)
+    slow_time = _estimate_crack_time(entropy, SLOW_HASH_GUESSES_PER_SEC)
 
-    # Determine strength text based on entropy
     if entropy < 40:
         text = "Very Weak"
+        advice = "Too short or predictable — avoid for any real account."
     elif entropy < 60:
         text = "Weak"
+        advice = "Basic protection — increase length or include more character types."
     elif entropy < 80:
         text = "Medium"
+        advice = "Good for everyday accounts; aim for 80+ bits for critical ones."
     elif entropy < 100:
         text = "Strong"
+        advice = "Strong — well suited for email, banking, and primary accounts."
     else:
         text = "Excellent"
+        advice = "Excellent — resists even massive offline brute-force attacks."
 
-    return {"text": text, "time_to_crack": f"~ {time_str} to crack", "entropy": round(entropy)}
+    return {
+        "text": text,
+        "time_to_crack": f"~ {fast_time} to crack",
+        "time_to_crack_slow": f"~ {slow_time} to crack",
+        "entropy": round(entropy, 1),
+        "pool_size": pool_size,
+        "pool_unit": pool_unit,
+        "excluded_count": excluded_count,
+        "active_sets": active_sets,
+        "required_all_sets": required_all_sets,
+        "advice": advice,
+        "warnings": warnings or [],
+    }
 
 
 def get_strength(password_length, pool_size):
-    """Calculates password strength based on entropy."""
+    """Calculates unconstrained password strength based on entropy H = L * log2(N)."""
     if pool_size <= 0 or password_length <= 0:
-        return get_strength_from_entropy(0, empty=True)
+        return get_strength_from_entropy(0, empty=True, pool_size=max(0, pool_size))
 
-    # Entropy calculation: H = L * log2(N)
     entropy = password_length * math.log2(pool_size)
-    return get_strength_from_entropy(entropy)
+    return get_strength_from_entropy(entropy, pool_size=pool_size)
+
+
+def _csprng_shuffle(items: list) -> None:
+    """In-place Fisher-Yates shuffle using secrets.randbelow (CSPRNG)."""
+    for i in range(len(items) - 1, 0, -1):
+        j = secrets.randbelow(i + 1)
+        items[i], items[j] = items[j], items[i]
+
+
+def _sample_password_chars(length: int, alphabet: str, active_classes: list[str], enforce_all: bool) -> str:
+    """
+    Draws a cryptographically secure password.
+    When `enforce_all` is True and `length >= len(active_classes) > 1`, uses
+    rejection sampling for an exact uniform distribution over valid strings,
+    falling back to CSPRNG Fisher-Yates only on extreme low-probability inputs.
+    """
+    if not enforce_all or len(active_classes) <= 1 or length < len(active_classes):
+        return ''.join(secrets.choice(alphabet) for _ in range(length))
+
+    class_sets = [frozenset(cls) for cls in active_classes]
+    for _ in range(MAX_REJECTION_ATTEMPTS):
+        candidate = [secrets.choice(alphabet) for _ in range(length)]
+        candidate_set = set(candidate)
+        if all(candidate_set & cls_set for cls_set in class_sets):
+            return ''.join(candidate)
+
+    # Fallback for extreme edge cases (e.g. tiny class + very short length)
+    chars = [secrets.choice(cls) for cls in active_classes]
+    chars.extend(secrets.choice(alphabet) for _ in range(length - len(active_classes)))
+    _csprng_shuffle(chars)
+    return ''.join(chars)
 
 
 @functools.lru_cache(maxsize=16)
@@ -183,14 +298,22 @@ def generate(mode: str = 'password', **options) -> list:
     return results
 
 
-def generate_password(length: int = 16, upper: bool = True, lower: bool = True, digits: bool = True,
-                      symbols: bool = True, exclude_chars: str = '') -> dict:
-    """Generates a standard password."""
+def generate_password(
+    length: int = 16,
+    upper: bool = True,
+    lower: bool = True,
+    digits: bool = True,
+    symbols: bool = True,
+    exclude_chars: str = '',
+    require_all_sets: bool = True,
+) -> dict:
+    """Generates a cryptographically secure password with exact entropy accounting."""
     length = _parse_int(length, 'length')
     upper = _parse_bool(upper, 'upper')
     lower = _parse_bool(lower, 'lower')
     digits = _parse_bool(digits, 'digits')
     symbols = _parse_bool(symbols, 'symbols')
+    require_all_sets = _parse_bool(require_all_sets, 'require_all_sets')
 
     max_exclude_len = _get_config('MAX_EXCLUDE_CHARS_LENGTH', Config.MAX_EXCLUDE_CHARS_LENGTH)
     if exclude_chars is None:
@@ -206,26 +329,64 @@ def generate_password(length: int = 16, upper: bool = True, lower: bool = True, 
     if length > max_length:
         return {"password": f"Error: Length cannot exceed {max_length}.", "strength": get_strength(0, 0), "error": True}
 
-    alphabet = ''
+    selected_classes = []
     if upper:
-        alphabet += string.ascii_uppercase
+        selected_classes.append(('uppercase letters', string.ascii_uppercase))
     if lower:
-        alphabet += string.ascii_lowercase
+        selected_classes.append(('lowercase letters', string.ascii_lowercase))
     if digits:
-        alphabet += string.digits
+        selected_classes.append(('numbers', string.digits))
     if symbols:
-        alphabet += SYMBOLS
-    if exclude_chars:
-        excluded_set = set(exclude_chars)
-        alphabet = ''.join(ch for ch in alphabet if ch not in excluded_set)
+        selected_classes.append(('symbols', SYMBOLS))
 
+    excluded_set = set(exclude_chars)
+    warnings = []
+    active_classes = []
+    raw_pool_size = 0
+
+    for label, charset in selected_classes:
+        raw_pool_size += len(charset)
+        filtered = ''.join(ch for ch in charset if ch not in excluded_set)
+        if filtered:
+            active_classes.append(filtered)
+        else:
+            warnings.append(f"All {label} were removed by your exclusions.")
+
+    alphabet = ''.join(active_classes)
     pool_size = len(alphabet)
-    strength_info = get_strength(length, pool_size)
+    excluded_count = raw_pool_size - pool_size
 
     if pool_size == 0:
+        strength_info = get_strength_from_entropy(
+            0,
+            empty=True,
+            pool_size=0,
+            excluded_count=excluded_count,
+            active_sets=0,
+            warnings=warnings,
+        )
         return {"password": "Error: No available characters.", "strength": strength_info, "error": True}
 
-    password = ''.join(secrets.choice(alphabet) for _ in range(length))
+    enforce_all = require_all_sets and len(active_classes) > 1 and length >= len(active_classes)
+    if require_all_sets and len(active_classes) > length:
+        warnings.append("Length is shorter than the number of active sets.")
+
+    if enforce_all:
+        entropy = _exact_constrained_entropy(length, [len(c) for c in active_classes])
+    else:
+        entropy = length * math.log2(pool_size)
+
+    strength_info = get_strength_from_entropy(
+        entropy,
+        pool_size=pool_size,
+        pool_unit='chars',
+        excluded_count=excluded_count,
+        active_sets=len(active_classes),
+        required_all_sets=enforce_all,
+        warnings=warnings,
+    )
+
+    password = _sample_password_chars(length, alphabet, active_classes, enforce_all)
 
     return {"password": password, "strength": strength_info}
 
@@ -262,9 +423,16 @@ def generate_passphrase(length: int = 4, separator: str = '-', dictionary: str =
     if word_pool_size == 0:
         return {"password": "Error: Selected dictionary is empty or not found.", "strength": get_strength(0, 0), "error": True}
 
-    # Passphrase entropy is based on the number of possible words
+    # Passphrase entropy depends solely on random word draws: H = W * log2(|dictionary|)
     entropy = length * math.log2(word_pool_size)
-    strength_info = get_strength_from_entropy(entropy)
+    strength_info = get_strength_from_entropy(
+        entropy,
+        pool_size=word_pool_size,
+        pool_unit='words',
+        excluded_count=0,
+        active_sets=1,
+        required_all_sets=False,
+    )
 
     chosen_words = [secrets.choice(words) for _ in range(length)]
     passphrase = separator.join(chosen_words)

@@ -47,12 +47,23 @@
                 </div>
                 <div id="strength-indicator" class="space-y-1.5 mb-4">
                     <progress id="strength-bar" class="progress w-full" value="0" max="128"></progress>
-                    <div class="flex justify-between items-center text-xs">
-                        <div class="flex items-center gap-2">
+                    <div class="flex justify-between items-center text-xs gap-2">
+                        <div class="flex items-center gap-1.5 flex-wrap">
                             <span id="strength-text" class="font-bold"></span>
-                            <span id="strength-entropy" class="opacity-60 font-mono"></span>
+                            <span id="strength-entropy" class="opacity-65 font-mono"></span>
+                            <button id="entropy-details-toggle" type="button" class="opacity-55 hover:opacity-100 underline decoration-dotted cursor-pointer bg-transparent border-0 p-0 text-xs text-current" aria-expanded="false" aria-controls="entropy-details-panel">Details</button>
                         </div>
-                        <span id="strength-time" class="opacity-75"></span>
+                        <span id="strength-time" class="opacity-75 text-right"></span>
+                    </div>
+                    <p id="strength-warning" class="text-xs text-warning text-left hidden"></p>
+                    <div id="entropy-details-panel" class="hidden mt-2 p-3 rounded-lg bg-base-200/70 border border-base-content/10 text-left text-xs space-y-1.5">
+                        <p id="entropy-advice" class="font-medium text-base-content"></p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 opacity-75">
+                            <div><span class="font-semibold">Pool:</span> <span id="entropy-pool" class="font-mono"></span></div>
+                            <div><span class="font-semibold">Guarantee:</span> <span id="entropy-guarantee"></span></div>
+                            <div><span class="font-semibold">Fast hash (10¹¹/s):</span> <span id="entropy-fast-time"></span></div>
+                            <div><span class="font-semibold">Argon2 / bcrypt (10⁴/s):</span> <span id="entropy-slow-time"></span></div>
+                        </div>
                     </div>
                 </div>
                 <div id="password-options">
@@ -82,13 +93,23 @@
                         </div>
                     </div>
                     <div class="flex flex-col w-full mt-4">
-                        <label class="flex items-center justify-between py-2 px-1" for="exclude-input"><span class="text-sm text-base-content">Exclude Characters:</span></label>
-                        <input type="text" id="exclude-input" placeholder="e.g., O0Il" maxlength="512" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="input w-full" />
+                        <div class="flex items-center justify-between py-2 px-1">
+                            <label for="exclude-input"><span class="text-sm text-base-content">Exclude Characters:</span></label>
+                            <div class="flex items-center gap-2 text-xs">
+                                <span id="exclude-count" class="opacity-60 font-mono"></span>
+                                <button id="clear-exclude-btn" type="button" class="link link-hover opacity-70 hidden">Clear</button>
+                            </div>
+                        </div>
+                        <input type="text" id="exclude-input" placeholder="e.g., iIlL1oO0|" maxlength="512" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="input w-full font-mono" />
                     </div>
-                    <div class="flex flex-col items-start mt-2">
-                        <label class="flex items-center cursor-pointer py-2 px-1">
-                            <input type="checkbox" id="exclude-confusable-toggle" class="toggle toggle-primary mr-2" />
-                            <span class="text-sm text-base-content">Exclude confusable characters (e.g., I, l, 1, O, 0)</span>
+                    <div class="flex flex-wrap items-center gap-x-5 gap-y-2 mt-2 px-1">
+                        <label class="flex items-center cursor-pointer py-1">
+                            <input type="checkbox" id="exclude-confusable-toggle" class="toggle toggle-sm toggle-primary mr-2" />
+                            <span class="text-xs sm:text-sm text-base-content">Confusable <span class="opacity-60 font-mono text-xs">(I l 1 O 0 |)</span></span>
+                        </label>
+                        <label class="flex items-center cursor-pointer py-1">
+                            <input type="checkbox" id="exclude-shell-toggle" class="toggle toggle-sm toggle-primary mr-2" />
+                            <span class="text-xs sm:text-sm text-base-content">URL / Shell-safe</span>
                         </label>
                     </div>
                 </div>
@@ -176,14 +197,14 @@
 <dialog id="help_modal" class="modal">
   <div class="modal-box">
     <h3 class="font-bold text-lg">Help</h3>
-    <p class="py-4">
-        <strong>Password Mode:</strong> Generate a classic password with random characters. Use the options to customize length, character sets (uppercase, lowercase, numbers, symbols), and exclude specific characters.
-    </p>
-    <p class="py-4">
-        <strong>Passphrase Mode:</strong> Generate a memorable and secure passphrase made of several words. Choose the number of words, the dictionary, and the character used to separate them.
+    <p class="py-2">
+        <strong>Password Mode:</strong> Generates cryptographically random passwords (CSPRNG) and guarantees at least one character from every active set when length allows. Use <strong>Confusable</strong> or <strong>URL / Shell-safe</strong> presets to avoid ambiguous or tricky characters.
     </p>
     <p class="py-2">
-        <strong>Strength Indicator:</strong> Shows the entropy in bits and estimated time an attacker would need to guess your password.
+        <strong>Passphrase Mode:</strong> Draws random words uniformly from a wordlist (Diceware style). Only the random words add entropy; a fixed separator does not increase security.
+    </p>
+    <p class="py-2">
+        <strong>Understanding Entropy:</strong> Measured in bits (<em>H ≈ L × log₂(N)</em>, adjusted exactly when all character sets are required). Aim for <strong>80+ bits</strong> for critical accounts. Click <strong>Details</strong> below the strength bar to compare fast offline GPU attacks vs. Argon2/bcrypt hashing.
     </p>
     <p class="py-2">
         <strong>Shortcuts:</strong> Press <kbd class="kbd kbd-xs">G</kbd> to generate, <kbd class="kbd kbd-xs">C</kbd> to copy, or <kbd class="kbd kbd-xs">M</kbd> to switch between Password and Passphrase mode.

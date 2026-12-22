@@ -11,6 +11,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const strengthText = document.getElementById('strength-text');
     const strengthEntropy = document.getElementById('strength-entropy');
     const strengthTime = document.getElementById('strength-time');
+    const strengthWarning = document.getElementById('strength-warning');
+    const entropyDetailsToggle = document.getElementById('entropy-details-toggle');
+    const entropyDetailsPanel = document.getElementById('entropy-details-panel');
+    const entropyAdvice = document.getElementById('entropy-advice');
+    const entropyPool = document.getElementById('entropy-pool');
+    const entropyGuarantee = document.getElementById('entropy-guarantee');
+    const entropyFastTime = document.getElementById('entropy-fast-time');
+    const entropySlowTime = document.getElementById('entropy-slow-time');
     const vaultLogoBtn = document.getElementById('vault-logo-btn');
     const themeToggleBtn = document.getElementById('theme-toggle-btn');
     const themeIconSun = document.getElementById('theme-icon-sun');
@@ -31,7 +39,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const helpModal = document.getElementById('help_modal');
     const infoModal = document.getElementById('info_modal');
     const excludeConfusableToggle = document.getElementById('exclude-confusable-toggle');
+    const excludeShellToggle = document.getElementById('exclude-shell-toggle');
     const excludeInput = document.getElementById('exclude-input');
+    const excludeCountEl = document.getElementById('exclude-count');
+    const clearExcludeBtn = document.getElementById('clear-exclude-btn');
     const quantityInput = document.getElementById('quantity-input');
     const exportCsvButton = document.getElementById('export-csv-button');
     const passwordListItems = document.getElementById('password-list-items');
@@ -113,24 +124,36 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // --- Confusable Characters ---
-    const confusableChars = "iIlL1oO0'`";
+    // --- Exclusion Presets ---
+    const confusableChars = "iIlL1oO0|";
+    const shellUnsafeChars = "$%&();[]{}|^~?";
 
-    const syncConfusableToggle = () => {
+    const syncExclusionPresets = () => {
         const current = excludeInput.value;
         excludeConfusableToggle.checked = confusableChars.split('').every(ch => current.includes(ch));
+        if (excludeShellToggle) {
+            excludeShellToggle.checked = shellUnsafeChars.split('').every(ch => current.includes(ch));
+        }
+        if (clearExcludeBtn) {
+            clearExcludeBtn.classList.toggle('hidden', current.length === 0);
+        }
     };
 
-    const updateExcludeInput = () => {
+    const applyExclusionPreset = (presetChars, isEnabled) => {
         const currentExcludes = excludeInput.value.split('');
-        const confusable = confusableChars.split('');
-        let newExcludes;
-        if (excludeConfusableToggle.checked) {
-            newExcludes = [...new Set([...currentExcludes, ...confusable])];
+        const preset = presetChars.split('');
+        const otherPresetChars = presetChars === confusableChars
+            ? (excludeShellToggle && excludeShellToggle.checked ? shellUnsafeChars : '')
+            : (excludeConfusableToggle.checked ? confusableChars : '');
+
+        let nextExcludes;
+        if (isEnabled) {
+            nextExcludes = [...new Set([...currentExcludes, ...preset])];
         } else {
-            newExcludes = currentExcludes.filter(char => !confusable.includes(char));
+            nextExcludes = currentExcludes.filter(ch => !preset.includes(ch) || otherPresetChars.includes(ch));
         }
-        excludeInput.value = newExcludes.join('');
+        excludeInput.value = nextExcludes.join('');
+        syncExclusionPresets();
         fetchPassword();
     };
 
@@ -253,6 +276,19 @@ document.addEventListener('DOMContentLoaded', () => {
             strengthText.textContent = '';
             if (strengthEntropy) strengthEntropy.textContent = '';
             strengthTime.textContent = '';
+            if (strengthWarning) {
+                const warnList = strength && Array.isArray(strength.warnings) ? strength.warnings : [];
+                strengthWarning.textContent = warnList.join(' ');
+                strengthWarning.classList.toggle('hidden', warnList.length === 0);
+            }
+            if (excludeCountEl) {
+                excludeCountEl.textContent = '';
+            }
+            if (entropyAdvice) entropyAdvice.textContent = '';
+            if (entropyPool) entropyPool.textContent = '';
+            if (entropyGuarantee) entropyGuarantee.textContent = '';
+            if (entropyFastTime) entropyFastTime.textContent = '';
+            if (entropySlowTime) entropySlowTime.textContent = '';
             return;
         }
         strengthBar.value = Math.min(Math.max(strength.entropy, 2), strengthBar.max);
@@ -265,6 +301,44 @@ document.addEventListener('DOMContentLoaded', () => {
             strengthBar.classList.add('progress-warning');
         } else {
             strengthBar.classList.add('progress-success');
+        }
+
+        const warnings = Array.isArray(strength.warnings) ? strength.warnings : [];
+        if (strengthWarning) {
+            strengthWarning.textContent = warnings.join(' ');
+            strengthWarning.classList.toggle('hidden', warnings.length === 0);
+        }
+
+        if (excludeCountEl) {
+            const removed = strength.excluded_count || 0;
+            excludeCountEl.textContent = removed > 0 ? `${removed} removed` : '';
+        }
+
+        if (entropyAdvice) {
+            entropyAdvice.textContent = strength.advice || '';
+        }
+        if (entropyPool) {
+            const unit = strength.pool_unit || 'chars';
+            const sizeStr = typeof strength.pool_size === 'number'
+                ? strength.pool_size.toLocaleString('en-US')
+                : '?';
+            const removedSuffix = strength.excluded_count > 0 ? ` (-${strength.excluded_count})` : '';
+            entropyPool.textContent = `${sizeStr} ${unit}${removedSuffix}`;
+        }
+        if (entropyGuarantee) {
+            if (strength.pool_unit === 'words') {
+                entropyGuarantee.textContent = 'Uniform word draw';
+            } else if (strength.required_all_sets) {
+                entropyGuarantee.textContent = `All ${strength.active_sets} active sets included`;
+            } else {
+                entropyGuarantee.textContent = 'Uniform character draw';
+            }
+        }
+        if (entropyFastTime) {
+            entropyFastTime.textContent = strength.time_to_crack || '';
+        }
+        if (entropySlowTime) {
+            entropySlowTime.textContent = strength.time_to_crack_slow || strength.time_to_crack || '';
         }
     };
 
@@ -306,11 +380,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
-    const showErrorState = (message) => {
+    const showErrorState = (message, strength = null) => {
         hasError = true;
         generatedPasswords = [];
         passwordDisplay.value = message;
-        updateStrengthIndicator(null);
+        updateStrengthIndicator(strength);
         passwordListItems.innerHTML = '';
         setMultiPasswordControlsVisible(false);
     };
@@ -374,7 +448,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (Array.isArray(data) && data.length > 0) {
                 if (data[0].error) {
-                    showErrorState(data[0].password || 'Generation Error');
+                    showErrorState(data[0].password || 'Generation Error', data[0].strength || null);
                     return;
                 }
 
@@ -673,14 +747,36 @@ document.addEventListener('DOMContentLoaded', () => {
     selectAllPasswords.addEventListener('change', toggleSelectAll);
     modeToggle.addEventListener('change', toggleMode);
 
+    if (entropyDetailsToggle && entropyDetailsPanel) {
+        entropyDetailsToggle.addEventListener('click', () => {
+            const willOpen = entropyDetailsPanel.classList.contains('hidden');
+            entropyDetailsPanel.classList.toggle('hidden', !willOpen);
+            entropyDetailsToggle.setAttribute('aria-expanded', String(willOpen));
+        });
+    }
+
     ['option-upper', 'option-lower', 'option-digits', 'option-symbols'].forEach((id) => {
         document.getElementById(id).addEventListener('change', fetchPassword);
     });
     excludeInput.addEventListener('input', () => {
-        syncConfusableToggle();
+        syncExclusionPresets();
         scheduleFetchPassword();
     });
-    excludeConfusableToggle.addEventListener('change', updateExcludeInput);
+    excludeConfusableToggle.addEventListener('change', () => {
+        applyExclusionPreset(confusableChars, excludeConfusableToggle.checked);
+    });
+    if (excludeShellToggle) {
+        excludeShellToggle.addEventListener('change', () => {
+            applyExclusionPreset(shellUnsafeChars, excludeShellToggle.checked);
+        });
+    }
+    if (clearExcludeBtn) {
+        clearExcludeBtn.addEventListener('click', () => {
+            excludeInput.value = '';
+            syncExclusionPresets();
+            fetchPassword();
+        });
+    }
     dictionarySelect.addEventListener('change', fetchPassword);
     passphraseSeparatorInput.addEventListener('input', () => scheduleFetchPassword());
 
