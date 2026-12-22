@@ -1,58 +1,415 @@
-/*
-  This animation works by moving the position of multiple radial gradients
-  at the same time. Each "background-position" in the keyframes corresponds
-  to a "background-image" defined below, making them move at different rates.
-*/
-@keyframes moveBlobs {
-    0% {
-        background-position: 0% 50%, 50% 100%, 100% 50%;
-    }
-    25% {
-        background-position: 0% 0%, 80% 80%, 50% 100%;
-    }
-    50% {
-        background-position: 50% 0%, 100% 50%, 0% 50%;
-    }
-    75% {
-        background-position: 100% 100%, 20% 20%, 0% 0%;
-    }
-    100% {
-        background-position: 0% 50%, 50% 100%, 100% 50%;
-    }
+/* ==========================================================================
+   NovaPass — Fluid Ambient Aurora Background, Glass Polish & Micro-Animations
+   100% CSS-driven (Strict CSP compatible, zero inline styles)
+   ========================================================================== */
+
+/* --- GPU-Accelerated Ambient Aurora Orbs --- */
+.bg-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    transition: background-color 0.6s ease;
 }
 
-/* --- Dark Theme (Luxury) - Yellow/Orange "Lava" Palette --- */
-[data-theme="luxury"] body {
-    background-color: hsl(30, 20%, 8%);
-    background-image:
-        radial-gradient(circle at 10% 20%, hsl(30, 80%, 30%) 0px, transparent 50%),
-        radial-gradient(circle at 80% 50%, hsl(40, 90%, 50%) 0px, transparent 50%),
-        radial-gradient(circle at 40% 90%, hsl(50, 100%, 60%, 0.5) 0px, transparent 60%);
-
-    background-size: 200% 200%;
-    animation: moveBlobs 25s ease infinite;
+[data-theme="bumblebee"] .bg-canvas {
+    background-color: #fffbf0;
 }
 
-/* --- Light Theme (Bumblebee) - Yellow/Orange "Sun" Palette --- */
-[data-theme="bumblebee"] body {
-    background-color: hsl(50, 100%, 95%);
-    background-image:
-        radial-gradient(circle at 0% 0%, hsl(35, 100%, 80%) 0px, transparent 50%),
-        radial-gradient(circle at 50% 100%, hsl(50, 100%, 75%) 0px, transparent 50%),
-        radial-gradient(circle at 100% 20%, hsl(30, 90%, 70%) 0px, transparent 50%);
-
-    background-size: 200% 200%;
-    animation: moveBlobs 25s ease infinite;
+[data-theme="luxury"] .bg-canvas {
+    background-color: #0d0a08;
 }
 
-/* Blinking cursor effect for the dynamic slogan */
+/* Subtle film grain overlay for tactile depth */
+.bg-noise {
+    position: absolute;
+    inset: 0;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    pointer-events: none;
+}
+
+[data-theme="luxury"] .bg-noise {
+    opacity: 0.05;
+}
+
+.aurora-orb {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(80px);
+    will-change: transform;
+    transition: background 0.8s ease, opacity 0.8s ease;
+}
+
+.aurora-orb-1 {
+    width: 52vw;
+    height: 52vw;
+    max-width: 720px;
+    max-height: 720px;
+    top: -16%;
+    left: -10%;
+    animation: orbDrift1 22s ease-in-out infinite alternate;
+}
+
+.aurora-orb-2 {
+    width: 46vw;
+    height: 46vw;
+    max-width: 660px;
+    max-height: 660px;
+    bottom: -18%;
+    right: -8%;
+    animation: orbDrift2 27s ease-in-out infinite alternate;
+}
+
+.aurora-orb-3 {
+    width: 38vw;
+    height: 38vw;
+    max-width: 540px;
+    max-height: 540px;
+    top: 32%;
+    left: 44%;
+    animation: orbDrift3 19s ease-in-out infinite alternate;
+}
+
+.aurora-orb-4 {
+    width: 30vw;
+    height: 30vw;
+    max-width: 420px;
+    max-height: 420px;
+    bottom: 12%;
+    left: 16%;
+    animation: orbDrift4 31s ease-in-out infinite alternate;
+}
+
+/* --- Light Theme (Bumblebee) — Warm Sunlit Honey & Apricot Aurora --- */
+[data-theme="bumblebee"] .aurora-orb-1 {
+    background: radial-gradient(circle at 35% 35%, hsla(43, 100%, 64%, 0.72), hsla(35, 100%, 72%, 0.15) 70%, transparent);
+}
+
+[data-theme="bumblebee"] .aurora-orb-2 {
+    background: radial-gradient(circle at 60% 60%, hsla(28, 96%, 68%, 0.65), hsla(48, 100%, 75%, 0.15) 70%, transparent);
+}
+
+[data-theme="bumblebee"] .aurora-orb-3 {
+    background: radial-gradient(circle at 50% 50%, hsla(51, 100%, 62%, 0.58), hsla(42, 100%, 78%, 0.1) 70%, transparent);
+}
+
+[data-theme="bumblebee"] .aurora-orb-4 {
+    background: radial-gradient(circle at 50% 50%, hsla(18, 92%, 74%, 0.45), transparent 72%);
+}
+
+/* --- Dark Theme (Luxury) — Liquid Gold & Amber Nebula --- */
+[data-theme="luxury"] .aurora-orb-1 {
+    background: radial-gradient(circle at 35% 35%, hsla(34, 92%, 44%, 0.46), hsla(24, 85%, 24%, 0.12) 70%, transparent);
+}
+
+[data-theme="luxury"] .aurora-orb-2 {
+    background: radial-gradient(circle at 60% 60%, hsla(44, 96%, 52%, 0.38), hsla(32, 85%, 26%, 0.1) 70%, transparent);
+}
+
+[data-theme="luxury"] .aurora-orb-3 {
+    background: radial-gradient(circle at 50% 50%, hsla(22, 90%, 40%, 0.34), transparent 70%);
+}
+
+[data-theme="luxury"] .aurora-orb-4 {
+    background: radial-gradient(circle at 50% 50%, hsla(48, 100%, 58%, 0.24), transparent 72%);
+}
+
+/* Nova Overdrive Easter Egg Mode — energetic cosmic shimmer */
+body.nova-mode .aurora-orb-1 {
+    animation-duration: 9s;
+}
+body.nova-mode .aurora-orb-2 {
+    animation-duration: 11s;
+}
+body.nova-mode .aurora-orb-3 {
+    animation-duration: 8s;
+}
+body.nova-mode .aurora-orb-4 {
+    animation-duration: 13s;
+}
+
+[data-theme="bumblebee"] body.nova-mode .aurora-orb-3 {
+    background: radial-gradient(circle at 50% 50%, hsla(292, 85%, 70%, 0.45), hsla(45, 100%, 65%, 0.2) 70%, transparent);
+}
+
+[data-theme="luxury"] body.nova-mode .aurora-orb-3 {
+    background: radial-gradient(circle at 50% 50%, hsla(275, 88%, 58%, 0.38), hsla(42, 100%, 55%, 0.16) 70%, transparent);
+}
+
+@keyframes orbDrift1 {
+    0%   { transform: translate3d(0%, 0%, 0) scale(1) rotate(0deg); }
+    50%  { transform: translate3d(14%, 10%, 0) scale(1.12) rotate(18deg); }
+    100% { transform: translate3d(-6%, 18%, 0) scale(0.95) rotate(-12deg); }
+}
+
+@keyframes orbDrift2 {
+    0%   { transform: translate3d(0%, 0%, 0) scale(1) rotate(0deg); }
+    50%  { transform: translate3d(-16%, -12%, 0) scale(1.14) rotate(-20deg); }
+    100% { transform: translate3d(8%, -20%, 0) scale(0.96) rotate(14deg); }
+}
+
+@keyframes orbDrift3 {
+    0%   { transform: translate3d(0%, 0%, 0) scale(0.95); }
+    50%  { transform: translate3d(-18%, 14%, 0) scale(1.16); }
+    100% { transform: translate3d(14%, -14%, 0) scale(1.02); }
+}
+
+@keyframes orbDrift4 {
+    0%   { transform: translate3d(0%, 0%, 0) scale(1); }
+    50%  { transform: translate3d(20%, -12%, 0) scale(1.15); }
+    100% { transform: translate3d(-8%, 10%, 0) scale(0.92); }
+}
+
+/* --- Elevated Frosted Glass Card --- */
+.novapass-card {
+    backdrop-filter: blur(22px) saturate(145%);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
+    transition: box-shadow 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
+}
+
+[data-theme="bumblebee"] .novapass-card {
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow:
+        0 20px 50px -12px rgba(180, 120, 20, 0.16),
+        0 4px 16px -4px rgba(180, 120, 20, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="luxury"] .novapass-card {
+    background: rgba(22, 19, 17, 0.76);
+    border: 1px solid rgba(255, 210, 130, 0.14);
+    box-shadow:
+        0 24px 60px -12px rgba(0, 0, 0, 0.65),
+        0 4px 18px -4px rgba(218, 156, 52, 0.08),
+        inset 0 1px 0 rgba(255, 224, 160, 0.12);
+}
+
+/* --- Slogan Dynamic Accent & Blinking Cursor --- */
+.slogan-accent {
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+}
+
+[data-theme="bumblebee"] .slogan-accent {
+    background-image: linear-gradient(120deg, #b45309 0%, #d97706 50%, #92400e 100%);
+}
+
+[data-theme="luxury"] .slogan-accent {
+    background-image: linear-gradient(120deg, #fde68a 0%, #f59e0b 52%, #fef3c7 100%);
+}
+
+body.nova-mode .slogan-accent {
+    background-image: linear-gradient(120deg, #f59e0b 0%, #ec4899 50%, #8b5cf6 100%);
+}
+
 .blinking-cursor {
     font-weight: 300;
-    color: inherit;
+    -webkit-text-fill-color: currentColor;
     animation: blink 1s step-end infinite;
 }
 
+[data-theme="bumblebee"] .blinking-cursor {
+    color: #b45309;
+}
+
+[data-theme="luxury"] .blinking-cursor {
+    color: #fbbf24;
+}
+
 @keyframes blink {
-    from, to { color: transparent; }
-    50% { color: inherit; }
+    from, to { opacity: 0; }
+    50% { opacity: 1; }
+}
+
+/* --- Padlock Logo Micro-Interaction (Easter Egg Trigger) --- */
+.vault-logo-btn {
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    user-select: none;
+}
+
+.vault-logo-btn:hover {
+    transform: scale(1.12) rotate(-6deg);
+}
+
+.vault-logo-btn:active {
+    transform: scale(0.94);
+}
+
+.vault-logo-btn.vault-spin {
+    animation: vaultSpin 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes vaultSpin {
+    0%   { transform: scale(1) rotate(0deg); }
+    45%  { transform: scale(1.25) rotate(195deg); }
+    100% { transform: scale(1) rotate(360deg); }
+}
+
+/* --- Password Field Copy / Generate Micro-Pulse --- */
+#password-display {
+    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+#password-display.copy-flash {
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.35);
+    border-color: #10b981;
+}
+
+/* --- Vivid Strength Progress Colors in Both Themes --- */
+#strength-bar.progress-error {
+    color: #ef4444;
+}
+#strength-bar.progress-error::-webkit-progress-value {
+    background-color: #ef4444;
+}
+#strength-bar.progress-error::-moz-progress-bar {
+    background-color: #ef4444;
+}
+
+#strength-bar.progress-warning {
+    color: #f59e0b;
+}
+#strength-bar.progress-warning::-webkit-progress-value {
+    background-color: #f59e0b;
+}
+#strength-bar.progress-warning::-moz-progress-bar {
+    background-color: #f59e0b;
+}
+
+#strength-bar.progress-success {
+    color: #10b981;
+}
+#strength-bar.progress-success::-webkit-progress-value {
+    background-color: #10b981;
+}
+#strength-bar.progress-success::-moz-progress-bar {
+    background-color: #10b981;
+}
+
+/* --- Floating Subtle Toast Notification --- */
+.nova-toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translate(-50%, 1rem);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 50;
+    padding: 0.6rem 1.1rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    white-space: nowrap;
+    max-width: 90vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+[data-theme="bumblebee"] .nova-toast {
+    background: rgba(24, 24, 27, 0.88);
+    color: #fef3c7;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+}
+
+[data-theme="luxury"] .nova-toast {
+    background: rgba(254, 243, 199, 0.92);
+    color: #1c1917;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+.nova-toast.nova-toast-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* --- Konami / Nova Spark Burst Particles (Pure CSS, Zero Inline Styles) --- */
+.spark-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 45;
+    overflow: hidden;
+}
+
+.nova-spark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    opacity: 0;
+    animation: sparkBurst 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.nova-spark-1  { background: #f59e0b; --sx: -160px; --sy: -140px; }
+.nova-spark-2  { background: #fbbf24; --sx: 170px;  --sy: -130px; }
+.nova-spark-3  { background: #10b981; --sx: -190px; --sy: 60px; }
+.nova-spark-4  { background: #f97316; --sx: 195px;  --sy: 75px; }
+.nova-spark-5  { background: #ec4899; --sx: -80px;  --sy: -200px; }
+.nova-spark-6  { background: #8b5cf6; --sx: 90px;   --sy: -195px; }
+.nova-spark-7  { background: #fde047; --sx: -120px; --sy: 165px; }
+.nova-spark-8  { background: #38bdf8; --sx: 130px;  --sy: 160px; }
+.nova-spark-9  { background: #fb923c; --sx: 0px;    --sy: -220px; }
+.nova-spark-10 { background: #a855f7; --sx: 0px;    --sy: 190px; }
+.nova-spark-11 { background: #34d399; --sx: -230px; --sy: -35px; }
+.nova-spark-12 { background: #facc15; --sx: 230px;  --sy: -30px; }
+
+@keyframes sparkBurst {
+    0%   { opacity: 1; transform: translate(-50%, -50%) scale(0.4); }
+    65%  { opacity: 0.95; }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(1.3); }
+}
+
+/* --- Subtle Keyboard Shortcut Pill Hints --- */
+.kbd-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    opacity: 0.65;
+    transition: opacity 0.2s ease;
+}
+
+.kbd-hint:hover {
+    opacity: 1;
+}
+
+.kbd-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.4rem;
+    height: 1.35rem;
+    padding: 0 0.35rem;
+    border-radius: 0.35rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.7rem;
+    font-weight: 600;
+    border: 1px solid currentColor;
+}
+
+/* --- Respect Reduced Motion Accessibility Preference --- */
+@media (prefers-reduced-motion: reduce) {
+    .aurora-orb,
+    .blinking-cursor,
+    .vault-logo-btn.vault-spin,
+    .nova-spark {
+        animation: none !important;
+    }
 }

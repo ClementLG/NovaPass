@@ -4,10 +4,10 @@
 <div class="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 xl:gap-16 items-center">
 
     <div class="flex justify-center lg:justify-end w-full">
-        <div class="card w-full max-w-2xl bg-base-100 shadow-xl glass">
+        <div class="card w-full max-w-2xl novapass-card shadow-2xl">
             <div class="card-body">
-                <h1 class="card-title text-4xl justify-center items-center mb-2">
-                    <span class="text-4xl mr-3">🔐</span>
+                <h1 class="card-title text-4xl justify-center items-center mb-2 tracking-tight">
+                    <button id="vault-logo-btn" type="button" class="vault-logo-btn text-4xl mr-2" aria-label="NovaPass Vault" title="NovaPass">🔐</button>
                     NovaPass
                 </h1>
                 <div class="flex flex-col self-center mb-4">
@@ -20,8 +20,9 @@
                 <div class="flex flex-col mb-2">
                     <div id="password-dropdown" class="relative w-full">
                         <div class="join w-full">
-                            <input id="password-display" type="text" placeholder="Your password will appear here..." class="input join-item w-full text-xl text-center" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" readonly/>
+                            <input id="password-display" type="text" placeholder="Your password will appear here..." class="input join-item w-full text-xl text-center font-mono tracking-wide" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" readonly/>
                             <button id="copy-button" type="button" class="btn btn-primary join-item rounded-r-single">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                                 <span id="copy-button-text">Copy</span>
                             </button>
                             <button id="dropdown-toggle-button" type="button" class="btn btn-primary join-item px-3 hidden" aria-expanded="false" aria-controls="password-list-dropdown" aria-label="Toggle generated passwords list">
@@ -44,11 +45,14 @@
                         </div>
                     </div>
                 </div>
-                <div id="strength-indicator" class="space-y-1 mb-4">
+                <div id="strength-indicator" class="space-y-1.5 mb-4">
                     <progress id="strength-bar" class="progress w-full" value="0" max="128"></progress>
-                    <div class="flex justify-between text-xs">
-                        <span id="strength-text" class="font-bold"></span>
-                        <span id="strength-time"></span>
+                    <div class="flex justify-between items-center text-xs">
+                        <div class="flex items-center gap-2">
+                            <span id="strength-text" class="font-bold"></span>
+                            <span id="strength-entropy" class="opacity-60 font-mono"></span>
+                        </div>
+                        <span id="strength-time" class="opacity-75"></span>
                     </div>
                 </div>
                 <div id="password-options">
@@ -116,7 +120,10 @@
                     </label>
                 </div>
                 <div class="card-actions justify-center mt-6">
-                    <button id="generate-button" type="button" class="btn btn-primary btn-wide text-lg">Generate</button>
+                    <button id="generate-button" type="button" class="btn btn-primary btn-wide text-lg gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                        <span>Generate</span>
+                    </button>
                     <button id="export-csv-button" type="button" class="btn btn-secondary btn-wide text-lg hidden">Export CSV</button>
                 </div>
             </div>
@@ -124,23 +131,31 @@
     </div>
 
     <div class="hidden lg:flex flex-col text-left">
-        <h2 class="text-5xl font-bold text-base-content leading-tight">
+        <h2 class="text-5xl xl:text-6xl font-bold text-base-content leading-tight tracking-tight">
             Generate <br/>
-            <span id="dynamic-word-container" class="text-neutral">
-                <span id="dynamic-word"></span>
-                <span class="blinking-cursor">|</span>
+            <span id="dynamic-word-container">
+                <span id="dynamic-word" class="slogan-accent"></span><span class="blinking-cursor">|</span>
             </span>
             <br/> Passwords.
         </h2>
-        <p class="text-base-content/70 mt-4">
+        <p class="text-base-content/75 mt-4 text-lg max-w-md">
             Create strong, secure, and unique passwords and passphrases&nbsp;instantly.
         </p>
+        <div class="flex flex-wrap items-center gap-4 mt-6 text-base-content">
+            <span class="kbd-hint"><span class="kbd-key">G</span> Generate</span>
+            <span class="kbd-hint"><span class="kbd-key">C</span> Copy</span>
+            <span class="kbd-hint"><span class="kbd-key">M</span> Switch mode</span>
+        </div>
     </div>
 
 </div>
 
-<footer class="mt-8 text-center lg:fixed lg:bottom-4 lg:right-4 text-base-content/70">
+<footer class="mt-8 text-center lg:fixed lg:bottom-4 lg:right-4 text-base-content/75">
     <div class="flex justify-center items-center space-x-4">
+        <button id="theme-toggle-btn" type="button" class="tooltip cursor-pointer bg-transparent border-0 p-0 text-current" data-tip="Switch Theme" aria-label="Switch light and dark theme">
+            <svg id="theme-icon-sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 hover:opacity-70 hidden"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg id="theme-icon-moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 hover:opacity-70 hidden"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
         <a href="https://github.com/ClementLG/NovaPass" target="_blank" rel="noopener noreferrer" class="tooltip" data-tip="GitHub Project">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 hover:opacity-70"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
         </a>
@@ -167,8 +182,11 @@
     <p class="py-4">
         <strong>Passphrase Mode:</strong> Generate a memorable and secure passphrase made of several words. Choose the number of words, the dictionary, and the character used to separate them.
     </p>
-     <p class="py-2">
-        <strong>Strength Indicator:</strong> Shows the estimated time an attacker would need to guess your password.
+    <p class="py-2">
+        <strong>Strength Indicator:</strong> Shows the entropy in bits and estimated time an attacker would need to guess your password.
+    </p>
+    <p class="py-2">
+        <strong>Shortcuts:</strong> Press <kbd class="kbd kbd-xs">G</kbd> to generate, <kbd class="kbd kbd-xs">C</kbd> to copy, or <kbd class="kbd kbd-xs">M</kbd> to switch between Password and Passphrase mode.
     </p>
     <div class="modal-action">
       <form method="dialog">

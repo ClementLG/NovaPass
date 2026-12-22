@@ -9,7 +9,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const copyButtonText = document.getElementById('copy-button-text');
     const strengthBar = document.getElementById('strength-bar');
     const strengthText = document.getElementById('strength-text');
+    const strengthEntropy = document.getElementById('strength-entropy');
     const strengthTime = document.getElementById('strength-time');
+    const vaultLogoBtn = document.getElementById('vault-logo-btn');
+    const themeToggleBtn = document.getElementById('theme-toggle-btn');
+    const themeIconSun = document.getElementById('theme-icon-sun');
+    const themeIconMoon = document.getElementById('theme-icon-moon');
+    const novaToast = document.getElementById('nova-toast');
+    const sparkLayer = document.getElementById('spark-layer');
     const modeToggle = document.getElementById('mode-toggle');
     const passwordOptions = document.getElementById('password-options');
     const passphraseOptions = document.getElementById('passphrase-options');
@@ -39,6 +46,50 @@ document.addEventListener('DOMContentLoaded', () => {
     let lastThrottledFetch = 0;
     let copyButtonTimeout = null;
     let copySelectedTimeout = null;
+    let copyFlashTimeout = null;
+    let toastTimeout = null;
+    let novaModeActive = false;
+    let lastWinkKey = '';
+
+    const showToast = (message, durationMs = 2400) => {
+        if (!novaToast) return;
+        novaToast.textContent = message;
+        novaToast.classList.add('nova-toast-visible');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+            novaToast.classList.remove('nova-toast-visible');
+        }, durationMs);
+    };
+
+    const triggerSparkBurst = () => {
+        if (!sparkLayer) return;
+        sparkLayer.innerHTML = '';
+        for (let i = 1; i <= 12; i++) {
+            const spark = document.createElement('span');
+            spark.className = `nova-spark nova-spark-${i}`;
+            sparkLayer.appendChild(spark);
+        }
+        setTimeout(() => {
+            sparkLayer.innerHTML = '';
+        }, 1050);
+    };
+
+    const flashPasswordDisplay = () => {
+        passwordDisplay.classList.remove('copy-flash');
+        void passwordDisplay.offsetWidth;
+        passwordDisplay.classList.add('copy-flash');
+        clearTimeout(copyFlashTimeout);
+        copyFlashTimeout = setTimeout(() => {
+            passwordDisplay.classList.remove('copy-flash');
+        }, 550);
+    };
+
+    const syncThemeIcons = () => {
+        if (!themeToggleBtn || !themeIconSun || !themeIconMoon || !window.NovaPassTheme) return;
+        const isDark = window.NovaPassTheme.getCurrent() === window.NovaPassTheme.DARK_THEME;
+        themeIconSun.classList.toggle('hidden', !isDark);
+        themeIconMoon.classList.toggle('hidden', isDark);
+    };
 
     const scheduleFetchPassword = (delayMs = 80) => {
         clearTimeout(fetchDebounceTimer);
@@ -200,11 +251,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!strength || !strength.text) {
             strengthBar.value = 0;
             strengthText.textContent = '';
+            if (strengthEntropy) strengthEntropy.textContent = '';
             strengthTime.textContent = '';
             return;
         }
         strengthBar.value = Math.min(Math.max(strength.entropy, 2), strengthBar.max);
         strengthText.textContent = strength.text;
+        if (strengthEntropy) strengthEntropy.textContent = `· ${strength.entropy} bits`;
         strengthTime.textContent = strength.time_to_crack;
         if (strength.entropy < 40) {
             strengthBar.classList.add('progress-error');
@@ -240,7 +293,7 @@ document.addEventListener('DOMContentLoaded', () => {
             checkbox.addEventListener('change', syncSelectAllState);
 
             const textSpan = document.createElement('span');
-            textSpan.className = 'text-sm text-base-content break-all cursor-pointer flex-1 text-left min-w-0';
+            textSpan.className = 'text-sm font-mono text-base-content break-all cursor-pointer flex-1 text-left min-w-0';
             textSpan.textContent = p.password;
             textSpan.addEventListener('click', () => {
                 passwordDisplay.value = p.password;
@@ -329,6 +382,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 generatedPasswords = data;
                 passwordDisplay.value = data[0].password;
                 updateStrengthIndicator(data[0].strength);
+                checkContextualWink(isPassphrase, lengthVal);
 
                 if (data.length > 1) {
                     renderPasswordList(data);
@@ -424,6 +478,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (hasError || !passwordDisplay.value) return;
         copyTextToClipboard(passwordDisplay.value).then(() => {
             copyButtonText.textContent = 'Copied!';
+            flashPasswordDisplay();
+            showToast('Copied to clipboard', 1800);
             clearTimeout(copyButtonTimeout);
             copyButtonTimeout = setTimeout(() => { copyButtonText.textContent = 'Copy'; }, 2000);
         }).catch(err => { console.error('Error copying:', err); });
@@ -439,9 +495,29 @@ document.addEventListener('DOMContentLoaded', () => {
         if (selectedPasswords.length > 0) {
             copyTextToClipboard(selectedPasswords.join('\n')).then(() => {
                 copySelectedButton.textContent = 'Copied!';
+                const label = selectedPasswords.length === 1 ? '1 password copied' : `${selectedPasswords.length} passwords copied`;
+                showToast(label, 1800);
                 clearTimeout(copySelectedTimeout);
                 copySelectedTimeout = setTimeout(() => { copySelectedButton.textContent = 'Copy Selected'; }, 2000);
             }).catch(err => { console.error('Error copying selected:', err); });
+        }
+    };
+
+    // --- Subtle Contextual Easter Egg Winks ---
+    const checkContextualWink = (isPassphrase, lengthVal) => {
+        const key = `${isPassphrase ? 'pp' : 'pw'}:${lengthVal}`;
+        if (key === lastWinkKey) return;
+        if (!isPassphrase && lengthVal === 42) {
+            lastWinkKey = key;
+            showToast('42 — The answer to life, the universe, and security.', 3200);
+        } else if (!isPassphrase && lengthVal === 1024) {
+            lastWinkKey = key;
+            showToast('1024 chars — Ready to guard the Death Star.', 3200);
+        } else if (isPassphrase && lengthVal === 20) {
+            lastWinkKey = key;
+            showToast('20 words — Practically a short novel, completely uncrackable.', 3200);
+        } else {
+            lastWinkKey = '';
         }
     };
 
@@ -453,14 +529,19 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // --- Slogan Animation Logic ---
+    const defaultWords = ["Secure", "Robust", "Unique", "Unbreakable", "Private"];
+    const novaWords = ["Quantum", "Supernova", "Cosmic", "Stellar", "Unbreakable"];
     const dynamicWordEl = document.getElementById('dynamic-word');
     if (dynamicWordEl) {
-        const wordsToAnimate = ["Secure", "Robust", "Unique", "Unbreakable", "Private"];
         let wordIndex = 0;
         let charIndex = 0;
         let isDeleting = false;
         const typeAnimation = () => {
-            const currentWord = wordsToAnimate[wordIndex];
+            const wordsToAnimate = novaModeActive ? novaWords : defaultWords;
+            const currentWord = wordsToAnimate[wordIndex % wordsToAnimate.length];
+            if (charIndex > currentWord.length) {
+                charIndex = currentWord.length;
+            }
             const part = isDeleting ? currentWord.substring(0, charIndex - 1) : currentWord.substring(0, charIndex + 1);
             dynamicWordEl.textContent = part;
             isDeleting ? charIndex-- : charIndex++;
@@ -478,6 +559,43 @@ document.addEventListener('DOMContentLoaded', () => {
         typeAnimation();
     }
 
+    // --- Easter Egg #1: 5-Click Padlock Nova Mode ---
+    if (vaultLogoBtn) {
+        let logoClickCount = 0;
+        let logoClickReset = null;
+        vaultLogoBtn.addEventListener('click', () => {
+            logoClickCount++;
+            clearTimeout(logoClickReset);
+            logoClickReset = setTimeout(() => { logoClickCount = 0; }, 1600);
+
+            vaultLogoBtn.classList.remove('vault-spin');
+            void vaultLogoBtn.offsetWidth;
+            vaultLogoBtn.classList.add('vault-spin');
+
+            if (logoClickCount >= 5) {
+                logoClickCount = 0;
+                novaModeActive = !novaModeActive;
+                document.body.classList.toggle('nova-mode', novaModeActive);
+                vaultLogoBtn.textContent = novaModeActive ? '✨' : '🔐';
+                triggerSparkBurst();
+                showToast(
+                    novaModeActive
+                        ? 'Nova Mode unlocked — Cosmic aurora engaged!'
+                        : 'Back to classic NovaPass mode.',
+                    3000
+                );
+            }
+        });
+    }
+
+    // --- Easter Egg #2: Konami Code (↑ ↑ ↓ ↓ ← → ← → B A) ---
+    const konamiSequence = [
+        'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown',
+        'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight',
+        'b', 'a',
+    ];
+    let konamiIndex = 0;
+
     // --- Event Listeners ---
     document.getElementById('generate-button').addEventListener('click', fetchPassword);
     copyButton.addEventListener('click', copyPassword);
@@ -493,8 +611,62 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             setDropdownOpen(false);
+            return;
+        }
+
+        // Ignore shortcuts when typing inside inputs/selects/textareas or modals
+        const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+        const isEditable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+        const isModalOpen = (helpModal && helpModal.open) || (infoModal && infoModal.open);
+
+        // Track Konami Code globally when not typing in text fields
+        if (!isEditable && !isModalOpen) {
+            const expected = konamiSequence[konamiIndex];
+            if (e.key === expected || e.key.toLowerCase() === expected) {
+                konamiIndex++;
+                if (konamiIndex === konamiSequence.length) {
+                    konamiIndex = 0;
+                    triggerSparkBurst();
+                    showToast(
+                        modeToggle.checked
+                            ? 'Correct Horse Battery Staple — xkcd #936'
+                            : 'Konami Vault unlocked — 100% CSPRNG entropy!',
+                        3500
+                    );
+                    fetchPassword();
+                    return;
+                }
+            } else {
+                konamiIndex = e.key === konamiSequence[0] ? 1 : 0;
+            }
+        }
+
+        if (isEditable || isModalOpen || e.ctrlKey || e.metaKey || e.altKey) {
+            return;
+        }
+
+        const key = e.key.toLowerCase();
+        if (key === 'g') {
+            e.preventDefault();
+            fetchPassword();
+        } else if (key === 'c') {
+            e.preventDefault();
+            copyPassword();
+        } else if (key === 'm') {
+            e.preventDefault();
+            modeToggle.checked = !modeToggle.checked;
+            toggleMode();
         }
     });
+
+    if (themeToggleBtn && window.NovaPassTheme) {
+        syncThemeIcons();
+        themeToggleBtn.addEventListener('click', () => {
+            const nextTheme = window.NovaPassTheme.toggle();
+            syncThemeIcons();
+            showToast(nextTheme === window.NovaPassTheme.DARK_THEME ? 'Dark theme' : 'Light theme', 1400);
+        });
+    }
 
     exportCsvButton.addEventListener('click', exportToCsv);
     copySelectedButton.addEventListener('click', copySelectedPasswords);

@@ -13,11 +13,22 @@
 
     <script src="{{ static_url('js/theme.js') }}"></script>
 </head>
-<body class="flex flex-col items-center justify-start lg:justify-center min-h-screen font-sans py-4">
+<body class="relative flex flex-col items-center justify-start lg:justify-center min-h-screen font-sans py-4">
 
-    <div class="container mx-auto p-4 text-center">
+    <div class="bg-canvas" aria-hidden="true">
+        <div class="aurora-orb aurora-orb-1"></div>
+        <div class="aurora-orb aurora-orb-2"></div>
+        <div class="aurora-orb aurora-orb-3"></div>
+        <div class="aurora-orb aurora-orb-4"></div>
+        <div class="bg-noise"></div>
+    </div>
+
+    <div class="container mx-auto p-4 text-center relative z-10">
         {% block content %}{% endblock %}
     </div>
+
+    <div id="spark-layer" class="spark-layer" aria-hidden="true"></div>
+    <div id="nova-toast" class="nova-toast" role="status" aria-live="polite"></div>
 
     <script src="{{ static_url('js/main.js') }}"></script>
 </body>
