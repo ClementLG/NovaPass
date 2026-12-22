@@ -3,6 +3,7 @@ import math
 import os
 import secrets
 import string
+import uuid
 from flask import current_app, has_app_context
 from app.config import Config
 
@@ -15,6 +16,9 @@ ALLOWED_PASSWORD_OPTIONS = frozenset({
     'length', 'upper', 'lower', 'digits', 'symbols', 'exclude_chars', 'require_all_sets',
 })
 ALLOWED_PASSPHRASE_OPTIONS = frozenset({'length', 'separator', 'dictionary', 'include_number'})
+ALLOWED_KEY_OPTIONS = frozenset({'key_format', 'bits'})
+ALLOWED_KEY_FORMATS = frozenset({'hex', 'base64url', 'uuid'})
+ALLOWED_KEY_BITS = frozenset({128, 192, 256, 384, 512})
 
 
 def _get_config(key: str, default):
@@ -277,20 +281,27 @@ def load_words_from_file(dictionary_name):
 
 def generate(mode: str = 'password', **options) -> list:
     """Main generation function that dispatches to the correct generator."""
-    if not isinstance(mode, str) or mode not in ('password', 'passphrase'):
-        raise ValueError("Invalid mode. Expected 'password' or 'passphrase'.")
+    if not isinstance(mode, str) or mode not in ('password', 'passphrase', 'key'):
+        raise ValueError("Invalid mode. Expected 'password', 'passphrase', or 'key'.")
 
     max_quantity = _get_config('MAX_QUANTITY', Config.MAX_QUANTITY)
     raw_quantity = options.pop('quantity', 1)
     quantity = _parse_int(raw_quantity, 'quantity')
     quantity = max(1, min(quantity, max_quantity))
 
-    allowed_options = ALLOWED_PASSPHRASE_OPTIONS if mode == 'passphrase' else ALLOWED_PASSWORD_OPTIONS
+    if mode == 'passphrase':
+        allowed_options = ALLOWED_PASSPHRASE_OPTIONS
+        generator_fn = generate_passphrase
+    elif mode == 'key':
+        allowed_options = ALLOWED_KEY_OPTIONS
+        generator_fn = generate_key
+    else:
+        allowed_options = ALLOWED_PASSWORD_OPTIONS
+        generator_fn = generate_password
+
     unknown_options = set(options.keys()) - allowed_options
     if unknown_options:
         raise ValueError(f"Unknown option(s) for {mode} mode: {', '.join(sorted(unknown_options))}.")
-
-    generator_fn = generate_passphrase if mode == 'passphrase' else generate_password
 
     first_result = generator_fn(**options)
     if first_result.get('error'):
@@ -451,3 +462,44 @@ def generate_passphrase(
     passphrase = separator.join(chosen_parts)
 
     return {"password": passphrase, "strength": strength_info}
+
+
+def generate_key(key_format: str = 'hex', bits: int = 256) -> dict:
+    """Generates cryptographically secure technical keys (Hex, Base64URL, or UUID v4)."""
+    if not isinstance(key_format, str) or key_format not in ALLOWED_KEY_FORMATS:
+        raise ValueError("Invalid value for 'key_format': expected 'hex', 'base64url', or 'uuid'.")
+
+    if key_format == 'uuid':
+        # UUID v4 has 122 random bits (6 bits are fixed for version 4 and RFC 4122 variant)
+        value = str(uuid.uuid4())
+        strength_info = get_strength_from_entropy(
+            122.0,
+            pool_size=16,
+            pool_unit='hex',
+            active_sets=1,
+            required_all_sets=False,
+        )
+        return {"password": value, "strength": strength_info}
+
+    bits = _parse_int(bits, 'bits')
+    if bits not in ALLOWED_KEY_BITS:
+        raise ValueError(f"Invalid value for 'bits': expected one of {sorted(ALLOWED_KEY_BITS)}.")
+
+    nbytes = bits // 8
+    if key_format == 'hex':
+        value = secrets.token_hex(nbytes)
+        pool_size = 16
+        pool_unit = 'hex'
+    else:
+        value = secrets.token_urlsafe(nbytes)
+        pool_size = 64
+        pool_unit = 'base64url'
+
+    strength_info = get_strength_from_entropy(
+        float(bits),
+        pool_size=pool_size,
+        pool_unit=pool_unit,
+        active_sets=1,
+        required_all_sets=False,
+    )
+    return {"password": value, "strength": strength_info}

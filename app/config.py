@@ -58,6 +58,7 @@ class Config:
     RATE_LIMIT_WINDOW_SECONDS = _env_int('RATE_LIMIT_WINDOW_SECONDS', 60)
     RATE_LIMIT_GENERATE = _env_int('RATE_LIMIT_GENERATE', 60)
     RATE_LIMIT_DICTIONARIES = _env_int('RATE_LIMIT_DICTIONARIES', 30)
+    RATE_LIMIT_HIBP = _env_int('RATE_LIMIT_HIBP', 20)
     RATE_LIMIT_MAX_CLIENTS = _env_int('RATE_LIMIT_MAX_CLIENTS', 10_000)
 
     # Cookie & API documentation security settings (secure defaults for internet exposure)
@@ -65,3 +66,4 @@ class Config:
     SESSION_COOKIE_SAMESITE = 'Lax'
     SESSION_COOKIE_SECURE = _env_bool('SESSION_COOKIE_SECURE', True)
     ENABLE_SWAGGER = _env_bool('ENABLE_SWAGGER', False)
+    ENABLE_HIBP = _env_bool('ENABLE_HIBP', True)

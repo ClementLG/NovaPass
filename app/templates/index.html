@@ -11,12 +11,13 @@
                     NovaPass
                 </h1>
 
-                <!-- 3-Mode Segmented Switcher -->
+                <!-- 4-Mode Segmented Switcher -->
                 <div class="self-center mb-3" role="tablist" aria-label="Generation mode">
-                    <div class="inline-flex rounded-full bg-base-200/80 p-1 border border-base-content/10 gap-1">
-                        <button id="tab-password" type="button" role="tab" aria-selected="true" class="px-3.5 py-1 rounded-full text-xs sm:text-sm cursor-pointer transition-colors mode-tab-active" data-i18n="mode_password">Password</button>
-                        <button id="tab-passphrase" type="button" role="tab" aria-selected="false" class="px-3.5 py-1 rounded-full text-xs sm:text-sm cursor-pointer transition-colors opacity-75 hover:opacity-100" data-i18n="mode_passphrase">Passphrase</button>
-                        <button id="tab-analyze" type="button" role="tab" aria-selected="false" class="px-3.5 py-1 rounded-full text-xs sm:text-sm cursor-pointer transition-colors opacity-75 hover:opacity-100" data-i18n="mode_analyze">Analyze</button>
+                    <div class="inline-flex flex-wrap justify-center rounded-full bg-base-200/80 p-1 border border-base-content/10 gap-1">
+                        <button id="tab-password" type="button" role="tab" aria-selected="true" class="px-3 py-1 rounded-full text-xs sm:text-sm cursor-pointer transition-colors mode-tab-active" data-i18n="mode_password">Password</button>
+                        <button id="tab-passphrase" type="button" role="tab" aria-selected="false" class="px-3 py-1 rounded-full text-xs sm:text-sm cursor-pointer transition-colors opacity-75 hover:opacity-100" data-i18n="mode_passphrase">Passphrase</button>
+                        <button id="tab-key" type="button" role="tab" aria-selected="false" class="px-3 py-1 rounded-full text-xs sm:text-sm cursor-pointer transition-colors opacity-75 hover:opacity-100" data-i18n="mode_key">Key</button>
+                        <button id="tab-analyze" type="button" role="tab" aria-selected="false" class="px-3 py-1 rounded-full text-xs sm:text-sm cursor-pointer transition-colors opacity-75 hover:opacity-100" data-i18n="mode_analyze">Analyze</button>
                     </div>
                 </div>
 
@@ -83,6 +84,13 @@
                                 <div><span class="font-semibold" data-i18n="detail_guarantee">Guarantee:</span> <span id="entropy-guarantee"></span></div>
                                 <div><span class="font-semibold" data-i18n="detail_fast_hash">Fast hash (10¹¹/s):</span> <span id="entropy-fast-time"></span></div>
                                 <div><span class="font-semibold" data-i18n="detail_slow_hash">Argon2 / bcrypt (10⁴/s):</span> <span id="entropy-slow-time"></span></div>
+                            </div>
+                            <div class="pt-1.5 border-t border-base-content/10">
+                                <button id="phonetic-toggle" type="button" class="opacity-75 hover:opacity-100 underline decoration-dotted cursor-pointer bg-transparent border-0 p-0 text-xs text-current" aria-expanded="false" aria-controls="phonetic-panel" data-i18n="btn_phonetic">Spell (NATO phonetic)</button>
+                                <div id="phonetic-panel" class="hidden mt-2 space-y-1.5">
+                                    <div id="phonetic-output" class="flex flex-wrap gap-1.5"></div>
+                                    <p id="phonetic-truncated" class="text-xs opacity-60 hidden"></p>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -163,10 +171,39 @@
                         </div>
                     </div>
 
-                    <div class="flex flex-col mt-4">
-                        <label class="flex items-center justify-between py-2 px-1">
+                    <div id="key-options" class="hidden space-y-4">
+                        <div class="flex flex-col">
+                            <label class="flex items-center justify-between py-2 px-1" for="key-format-select">
+                                <span class="text-sm text-base-content" data-i18n="label_key_format">Format:</span>
+                            </label>
+                            <select id="key-format-select" class="select w-full font-mono">
+                                <option value="hex" data-i18n="key_fmt_hex">Hex (0-9, a-f)</option>
+                                <option value="base64url" data-i18n="key_fmt_base64url">Base64URL (URL-safe)</option>
+                                <option value="uuid" data-i18n="key_fmt_uuid">UUID v4 (RFC 4122)</option>
+                            </select>
+                        </div>
+                        <div id="key-bits-group" class="flex flex-col">
+                            <label class="flex items-center justify-between py-2 px-1" for="key-bits-select">
+                                <span class="text-sm text-base-content" data-i18n="label_key_bits">Entropy / Key size:</span>
+                            </label>
+                            <select id="key-bits-select" class="select w-full font-mono">
+                                <option value="128">128 bits</option>
+                                <option value="192">192 bits</option>
+                                <option value="256" selected>256 bits</option>
+                                <option value="384">384 bits</option>
+                                <option value="512">512 bits</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 mt-4 px-1">
+                        <label class="flex items-center gap-2">
                             <span class="text-sm text-base-content" data-i18n="label_quantity">Number of passwords:</span>
                             <input type="number" id="quantity-input" min="1" max="{{ config.MAX_QUANTITY }}" value="1" class="input input-sm w-20 text-center" />
+                        </label>
+                        <label class="flex items-center cursor-pointer py-1">
+                            <input type="checkbox" id="clipboard-autoclear-toggle" class="toggle toggle-xs toggle-primary mr-2" />
+                            <span class="text-xs text-base-content/80" data-i18n="label_autoclear">Auto-clear clipboard (30s)</span>
                         </label>
                     </div>
                     <div class="card-actions justify-center mt-6">
@@ -174,7 +211,10 @@
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
                             <span data-i18n="btn_generate">Generate</span>
                         </button>
-                        <button id="export-csv-button" type="button" class="btn btn-secondary btn-wide text-lg hidden" data-i18n="btn_export_csv">Export CSV</button>
+                        <div id="export-actions" class="flex flex-wrap justify-center gap-2 hidden">
+                            <button id="export-csv-button" type="button" class="btn btn-secondary btn-sm" data-i18n="btn_export_csv">Export CSV</button>
+                            <button id="export-txt-button" type="button" class="btn btn-outline btn-sm" data-i18n="btn_export_txt">Export TXT</button>
+                        </div>
                     </div>
                 </div>
 
@@ -231,6 +271,16 @@
                                 <ul id="analyze-findings" class="list-disc list-inside mt-1 space-y-0.5 opacity-85"></ul>
                             </div>
                         </div>
+
+                        {% if config.ENABLE_HIBP %}
+                        <div class="pt-1 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <button id="hibp-check-btn" type="button" class="btn btn-outline btn-xs gap-1.5" data-i18n="btn_hibp_check">Check known breaches (HIBP k-Anonymity)</button>
+                                <span class="text-[11px] opacity-60" data-i18n="hibp_privacy_note">Opt-in · sends only 5 SHA-1 prefix chars</span>
+                            </div>
+                            <div id="hibp-result" class="hidden p-2.5 rounded-lg text-xs font-medium border"></div>
+                        </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -284,6 +334,19 @@
 <dialog id="qr_modal" class="modal">
   <div class="modal-box text-center space-y-3">
     <h3 class="font-bold text-lg" data-i18n="qr_title">Ephemeral QR Code</h3>
+    <div class="flex justify-center">
+        <label class="flex items-center cursor-pointer py-1">
+            <input type="checkbox" id="qr-wifi-toggle" class="toggle toggle-sm toggle-primary mr-2" />
+            <span class="text-xs sm:text-sm text-base-content" data-i18n="qr_wifi_toggle">Wi-Fi QR Code (WPA/WPA2)</span>
+        </label>
+    </div>
+    <div id="qr-wifi-fields" class="hidden space-y-2 text-left max-w-xs mx-auto">
+        <input id="qr-wifi-ssid" type="text" maxlength="32" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Wi-Fi network name (SSID)" data-i18n-placeholder="qr_wifi_ssid_placeholder" class="input input-sm w-full font-mono" />
+        <label class="flex items-center cursor-pointer text-xs opacity-80">
+            <input type="checkbox" id="qr-wifi-hidden" class="checkbox checkbox-xs checkbox-primary mr-2" />
+            <span data-i18n="qr_wifi_hidden">Hidden network</span>
+        </label>
+    </div>
     <div id="qr-container" class="py-2 flex justify-center items-center min-h-40"></div>
     <p class="text-xs opacity-70" data-i18n="qr_note">Generated 100% locally in your browser — never sent over the network.</p>
     <div class="modal-action justify-center">

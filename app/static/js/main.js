@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const tabPassword = document.getElementById('tab-password');
     const tabPassphrase = document.getElementById('tab-passphrase');
+    const tabKey = document.getElementById('tab-key');
     const tabAnalyze = document.getElementById('tab-analyze');
     const generatorView = document.getElementById('generator-view');
     const analyzePanel = document.getElementById('analyze-panel');
@@ -27,6 +28,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const qrButton = document.getElementById('qr-button');
     const qrModal = document.getElementById('qr_modal');
     const qrContainer = document.getElementById('qr-container');
+    const qrWifiToggle = document.getElementById('qr-wifi-toggle');
+    const qrWifiFields = document.getElementById('qr-wifi-fields');
+    const qrWifiSsid = document.getElementById('qr-wifi-ssid');
+    const qrWifiHidden = document.getElementById('qr-wifi-hidden');
     const copyButton = document.getElementById('copy-button');
     const copyButtonText = document.getElementById('copy-button-text');
 
@@ -42,6 +47,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const entropyGuarantee = document.getElementById('entropy-guarantee');
     const entropyFastTime = document.getElementById('entropy-fast-time');
     const entropySlowTime = document.getElementById('entropy-slow-time');
+    const phoneticToggle = document.getElementById('phonetic-toggle');
+    const phoneticPanel = document.getElementById('phonetic-panel');
+    const phoneticOutput = document.getElementById('phonetic-output');
+    const phoneticTruncated = document.getElementById('phonetic-truncated');
 
     const vaultLogoBtn = document.getElementById('vault-logo-btn');
     const langToggleBtn = document.getElementById('lang-toggle-btn');
@@ -53,6 +62,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const passwordOptions = document.getElementById('password-options');
     const passphraseOptions = document.getElementById('passphrase-options');
+    const keyOptions = document.getElementById('key-options');
+    const keyFormatSelect = document.getElementById('key-format-select');
+    const keyBitsGroup = document.getElementById('key-bits-group');
+    const keyBitsSelect = document.getElementById('key-bits-select');
     const lengthSlider = document.getElementById('length-slider');
     const lengthInput = document.getElementById('length-input');
     const ppLengthSlider = document.getElementById('pp-length-slider');
@@ -70,7 +83,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const excludeCountEl = document.getElementById('exclude-count');
     const clearExcludeBtn = document.getElementById('clear-exclude-btn');
     const quantityInput = document.getElementById('quantity-input');
+    const clipboardAutoclearToggle = document.getElementById('clipboard-autoclear-toggle');
+    const exportActions = document.getElementById('export-actions');
     const exportCsvButton = document.getElementById('export-csv-button');
+    const exportTxtButton = document.getElementById('export-txt-button');
     const passwordListItems = document.getElementById('password-list-items');
     const selectAllPasswords = document.getElementById('select-all-passwords');
     const copySelectedButton = document.getElementById('copy-selected-button');
@@ -94,8 +110,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const analyzeClsLower = document.getElementById('analyze-cls-lower');
     const analyzeClsDigits = document.getElementById('analyze-cls-digits');
     const analyzeClsSymbols = document.getElementById('analyze-cls-symbols');
+    const hibpCheckBtn = document.getElementById('hibp-check-btn');
+    const hibpResult = document.getElementById('hibp-result');
 
-    let currentMode = 'password'; // 'password' | 'passphrase' | 'analyze'
+    let currentMode = 'password'; // 'password' | 'passphrase' | 'key' | 'analyze'
     let currentPassword = '';
     let currentStrength = null;
     let generatedPasswords = [];
@@ -108,6 +126,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let copySelectedTimeout = null;
     let copyFlashTimeout = null;
     let toastTimeout = null;
+    let clipboardClearTimer = null;
+    let pendingClipboardClear = false;
     let novaModeActive = false;
     let lastWinkKey = '';
 
@@ -213,6 +233,85 @@ document.addEventListener('DOMContentLoaded', () => {
     const setDisplayedPassword = (text, isError = false) => {
         currentPassword = isError ? '' : text;
         renderColoredText(passwordDisplay, text, isError);
+        renderPhoneticSpelling();
+    };
+
+    // --- NATO Phonetic Spelling (100% Local, Localized FR / EN) ---
+    const NATO_LETTERS = {
+        a: 'Alpha', b: 'Bravo', c: 'Charlie', d: 'Delta', e: 'Echo', f: 'Foxtrot',
+        g: 'Golf', h: 'Hotel', i: 'India', j: 'Juliett', k: 'Kilo', l: 'Lima',
+        m: 'Mike', n: 'November', o: 'Oscar', p: 'Papa', q: 'Quebec', r: 'Romeo',
+        s: 'Sierra', t: 'Tango', u: 'Uniform', v: 'Victor', w: 'Whiskey',
+        x: 'X-ray', y: 'Yankee', z: 'Zulu',
+    };
+    const PHONETIC_DIGITS = {
+        en: ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'],
+        fr: ['Zéro', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf'],
+    };
+    const PHONETIC_SYMBOLS = {
+        en: {
+            '!': 'Exclamation', '@': 'At', '#': 'Hash', '$': 'Dollar', '%': 'Percent',
+            '^': 'Caret', '&': 'Ampersand', '*': 'Asterisk', '(': 'Open paren', ')': 'Close paren',
+            '_': 'Underscore', '+': 'Plus', '-': 'Dash', '=': 'Equals', '[': 'Open bracket',
+            ']': 'Close bracket', '{': 'Open brace', '}': 'Close brace', '|': 'Pipe',
+            ';': 'Semicolon', ':': 'Colon', ',': 'Comma', '.': 'Dot', '?': 'Question',
+            '~': 'Tilde', ' ': 'Space', '/': 'Slash',
+        },
+        fr: {
+            '!': 'Exclamation', '@': 'Arobase', '#': 'Dièse', '$': 'Dollar', '%': 'Pourcent',
+            '^': 'Circonflexe', '&': 'Esperluette', '*': 'Étoile', '(': 'Parenthèse ouvr.', ')': 'Parenthèse ferm.',
+            '_': 'Souligné', '+': 'Plus', '-': 'Tiret', '=': 'Égal', '[': 'Crochet ouvr.',
+            ']': 'Crochet ferm.', '{': 'Accolade ouvr.', '}': 'Accolade ferm.', '|': 'Barre vert.',
+            ';': 'Point-virgule', ':': 'Deux-points', ',': 'Virgule', '.': 'Point', '?': 'Interrogation',
+            '~': 'Tilde', ' ': 'Espace', '/': 'Slash',
+        },
+    };
+    const MAX_PHONETIC_CHARS = 64;
+
+    const spellChar = (ch) => {
+        const lang = i18n.getLang() === 'fr' ? 'fr' : 'en';
+        const lower = ch.toLowerCase();
+        if (NATO_LETTERS[lower]) {
+            const word = NATO_LETTERS[lower];
+            return ch === ch.toUpperCase() && ch !== lower ? word.toUpperCase() : word.toLowerCase();
+        }
+        if (ch >= '0' && ch <= '9') {
+            return PHONETIC_DIGITS[lang][ch.charCodeAt(0) - 48];
+        }
+        return PHONETIC_SYMBOLS[lang][ch] || ch;
+    };
+
+    const renderPhoneticSpelling = () => {
+        if (!phoneticOutput || !phoneticPanel || phoneticPanel.classList.contains('hidden')) return;
+        phoneticOutput.innerHTML = '';
+        if (phoneticTruncated) phoneticTruncated.classList.add('hidden');
+        if (!currentPassword || hasError) return;
+
+        const chars = Array.from(currentPassword);
+        const slice = chars.slice(0, MAX_PHONETIC_CHARS);
+        const frag = document.createDocumentFragment();
+        slice.forEach((ch) => {
+            const chip = document.createElement('span');
+            chip.className = 'phonetic-chip';
+
+            const charEl = document.createElement('span');
+            charEl.className = `font-mono font-bold ${classifyChar(ch)}`;
+            charEl.textContent = ch === ' ' ? '␣' : ch;
+
+            const wordEl = document.createElement('span');
+            wordEl.className = 'opacity-80';
+            wordEl.textContent = spellChar(ch);
+
+            chip.appendChild(charEl);
+            chip.appendChild(wordEl);
+            frag.appendChild(chip);
+        });
+        phoneticOutput.appendChild(frag);
+
+        if (phoneticTruncated && chars.length > MAX_PHONETIC_CHARS) {
+            phoneticTruncated.textContent = t('phonetic_truncated', { n: MAX_PHONETIC_CHARS });
+            phoneticTruncated.classList.remove('hidden');
+        }
     };
 
     // --- Fetch Scheduling ---
@@ -281,7 +380,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const setMultiPasswordControlsVisible = (visible) => {
         dropdownToggleButton.classList.toggle('hidden', !visible);
         copyButton.classList.toggle('rounded-r-single', !visible);
-        exportCsvButton.classList.toggle('hidden', !visible);
+        if (exportActions) {
+            exportActions.classList.toggle('hidden', !visible);
+        } else if (exportCsvButton) {
+            exportCsvButton.classList.toggle('hidden', !visible);
+        }
         if (!visible) {
             setDropdownOpen(false);
         }
@@ -375,12 +478,13 @@ document.addEventListener('DOMContentLoaded', () => {
     bindSliderAndInput(lengthSlider, lengthInput);
     bindSliderAndInput(ppLengthSlider, ppLengthInput);
 
-    // --- 3-Mode Switching ---
+    // --- 4-Mode Switching ---
     const setMode = (mode, shouldFetch = true) => {
         currentMode = mode;
         const tabs = [
             [tabPassword, 'password'],
             [tabPassphrase, 'passphrase'],
+            [tabKey, 'key'],
             [tabAnalyze, 'analyze'],
         ];
         tabs.forEach(([btn, key]) => {
@@ -395,13 +499,19 @@ document.addEventListener('DOMContentLoaded', () => {
         if (generatorView) generatorView.classList.toggle('hidden', isAnalyze);
         if (analyzePanel) analyzePanel.classList.toggle('hidden', !isAnalyze);
         if (!isAnalyze) {
-            const isPassphrase = mode === 'passphrase';
-            passwordOptions.classList.toggle('hidden', isPassphrase);
-            passphraseOptions.classList.toggle('hidden', !isPassphrase);
+            passwordOptions.classList.toggle('hidden', mode !== 'password');
+            passphraseOptions.classList.toggle('hidden', mode !== 'passphrase');
+            if (keyOptions) keyOptions.classList.toggle('hidden', mode !== 'key');
+            syncKeyBitsVisibility();
             if (shouldFetch) fetchPassword();
         } else if (analyzeInput) {
             runLocalAnalysis();
         }
+    };
+
+    const syncKeyBitsVisibility = () => {
+        if (!keyFormatSelect || !keyBitsGroup) return;
+        keyBitsGroup.classList.toggle('hidden', keyFormatSelect.value === 'uuid');
     };
 
     // --- 1-Click Quick Profiles ---
@@ -419,6 +529,10 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('option-digits').checked = d;
             document.getElementById('option-symbols').checked = s;
         };
+
+        if (qrWifiToggle) {
+            qrWifiToggle.checked = presetName === 'wifi';
+        }
 
         if (presetName === 'standard') {
             setSliderPair(lengthSlider, lengthInput, 16);
@@ -442,11 +556,9 @@ document.addEventListener('DOMContentLoaded', () => {
             setMode('password', true);
             showToast(t('toast_profile', { name: t('preset_wifi') }), 1800);
         } else if (presetName === 'apikey') {
-            setSliderPair(lengthSlider, lengthInput, 40);
-            setToggles(true, true, true, false);
-            excludeInput.value = '';
-            syncExclusionPresets();
-            setMode('password', true);
+            if (keyFormatSelect) keyFormatSelect.value = 'base64url';
+            if (keyBitsSelect) keyBitsSelect.value = '256';
+            setMode('key', true);
             showToast(t('toast_profile', { name: t('preset_apikey') }), 1800);
         } else if (presetName === 'diceware') {
             setSliderPair(ppLengthSlider, ppLengthInput, 6);
@@ -507,7 +619,12 @@ document.addEventListener('DOMContentLoaded', () => {
             entropyAdvice.textContent = i18n.translateAdvice(strength.entropy) || strength.advice || '';
         }
         if (entropyPool) {
-            const unitKey = strength.pool_unit === 'words' ? 'unit_words' : 'unit_chars';
+            const unitKeyMap = {
+                words: 'unit_words',
+                hex: 'unit_hex',
+                base64url: 'unit_base64url',
+            };
+            const unitKey = unitKeyMap[strength.pool_unit] || 'unit_chars';
             const locale = i18n.getLang() === 'fr' ? 'fr-FR' : 'en-US';
             const sizeStr = typeof strength.pool_size === 'number'
                 ? strength.pool_size.toLocaleString(locale)
@@ -520,6 +637,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 entropyGuarantee.textContent = strength.include_number
                     ? t('guarantee_word_num')
                     : t('guarantee_word');
+            } else if (strength.pool_unit === 'hex' || strength.pool_unit === 'base64url') {
+                entropyGuarantee.textContent = strength.entropy === 122
+                    ? t('guarantee_key_uuid')
+                    : t('guarantee_key_csprng');
             } else if (strength.required_all_sets) {
                 entropyGuarantee.textContent = t('guarantee_all_sets', { n: strength.active_sets });
             } else {
@@ -585,28 +706,39 @@ document.addEventListener('DOMContentLoaded', () => {
         clearTimeout(fetchDebounceTimer);
         if (currentMode === 'analyze') return;
         const isPassphrase = currentMode === 'passphrase';
-        const activeLengthInput = isPassphrase ? ppLengthInput : lengthInput;
-        const lengthVal = parseInt(activeLengthInput.value, 10);
-        if (Number.isNaN(lengthVal) || lengthVal < 1) {
-            return;
-        }
+        const isKey = currentMode === 'key';
+        let lengthVal = 0;
 
         const options = {
-            mode: isPassphrase ? 'passphrase' : 'password',
+            mode: currentMode,
             quantity: getValidatedQuantity(),
-            length: lengthVal,
         };
 
-        if (isPassphrase) {
-            options.separator = passphraseSeparatorInput.value;
-            options.dictionary = dictionarySelect.value;
-            options.include_number = Boolean(passphraseNumberToggle && passphraseNumberToggle.checked);
+        if (isKey) {
+            const fmt = keyFormatSelect ? keyFormatSelect.value : 'hex';
+            options.key_format = fmt;
+            if (fmt !== 'uuid') {
+                options.bits = parseInt(keyBitsSelect ? keyBitsSelect.value : '256', 10) || 256;
+            }
         } else {
-            options.upper = document.getElementById('option-upper').checked;
-            options.lower = document.getElementById('option-lower').checked;
-            options.digits = document.getElementById('option-digits').checked;
-            options.symbols = document.getElementById('option-symbols').checked;
-            options.exclude_chars = excludeInput.value;
+            const activeLengthInput = isPassphrase ? ppLengthInput : lengthInput;
+            lengthVal = parseInt(activeLengthInput.value, 10);
+            if (Number.isNaN(lengthVal) || lengthVal < 1) {
+                return;
+            }
+            options.length = lengthVal;
+
+            if (isPassphrase) {
+                options.separator = passphraseSeparatorInput.value;
+                options.dictionary = dictionarySelect.value;
+                options.include_number = Boolean(passphraseNumberToggle && passphraseNumberToggle.checked);
+            } else {
+                options.upper = document.getElementById('option-upper').checked;
+                options.lower = document.getElementById('option-lower').checked;
+                options.digits = document.getElementById('option-digits').checked;
+                options.symbols = document.getElementById('option-symbols').checked;
+                options.exclude_chars = excludeInput.value;
+            }
         }
 
         if (currentFetchController) {
@@ -650,7 +782,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 generatedPasswords = data;
                 setDisplayedPassword(data[0].password, false);
                 updateStrengthIndicator(data[0].strength);
-                checkContextualWink(isPassphrase, lengthVal);
+                if (!isKey) {
+                    checkContextualWink(isPassphrase, lengthVal);
+                }
 
                 if (data.length > 1) {
                     renderPasswordList(data);
@@ -809,13 +943,152 @@ document.addEventListener('DOMContentLoaded', () => {
             li.textContent = msg;
             analyzeFindings.appendChild(li);
         });
+
+        // Reset previous HIBP check whenever analyzed password changes
+        if (hibpResult) {
+            hibpResult.classList.add('hidden');
+            hibpResult.textContent = '';
+        }
     };
 
-    // --- Ephemeral Local QR Modal ---
-    const openQrModal = () => {
-        if (!qrModal || !qrContainer || hasError || !currentPassword) return;
+    // --- Pure-JS FIPS 180-4 SHA-1 fallback + Web Crypto SHA-1 for HIBP k-Anonymity ---
+    const sha1FallbackHex = (bytes) => {
+        const bitLen = bytes.length * 8;
+        const padLen = ((56 - ((bytes.length + 1) % 64)) + 64) % 64;
+        const total = bytes.length + 1 + padLen + 8;
+        const buf = new Uint8Array(total);
+        buf.set(bytes);
+        buf[bytes.length] = 0x80;
+        const view = new DataView(buf.buffer);
+        view.setUint32(total - 8, Math.floor(bitLen / 0x100000000), false);
+        view.setUint32(total - 4, bitLen >>> 0, false);
+
+        let h0 = 0x67452301;
+        let h1 = 0xefcdab89;
+        let h2 = 0x98badcfe;
+        let h3 = 0x10325476;
+        let h4 = 0xc3d2e1f0;
+        const w = new Uint32Array(80);
+        const rol = (v, n) => ((v << n) | (v >>> (32 - n))) >>> 0;
+
+        for (let off = 0; off < total; off += 64) {
+            for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4, false);
+            for (let i = 16; i < 80; i++) w[i] = rol(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
+            let a = h0, b = h1, c = h2, d = h3, e = h4;
+            for (let i = 0; i < 80; i++) {
+                let f, k;
+                if (i < 20) { f = (b & c) | ((~b) & d); k = 0x5a827999; }
+                else if (i < 40) { f = b ^ c ^ d; k = 0x6ed9eba1; }
+                else if (i < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8f1bbcdc; }
+                else { f = b ^ c ^ d; k = 0xca62c1d6; }
+                const temp = (rol(a, 5) + f + e + k + w[i]) >>> 0;
+                e = d; d = c; c = rol(b, 30); b = a; a = temp;
+            }
+            h0 = (h0 + a) >>> 0;
+            h1 = (h1 + b) >>> 0;
+            h2 = (h2 + c) >>> 0;
+            h3 = (h3 + d) >>> 0;
+            h4 = (h4 + e) >>> 0;
+        }
+        return [h0, h1, h2, h3, h4].map(v => v.toString(16).padStart(8, '0')).join('').toUpperCase();
+    };
+
+    const sha1Hex = async (text) => {
+        const bytes = new TextEncoder().encode(text);
+        if (window.isSecureContext && window.crypto && window.crypto.subtle) {
+            try {
+                const digest = await window.crypto.subtle.digest('SHA-1', bytes);
+                return Array.from(new Uint8Array(digest))
+                    .map(b => b.toString(16).padStart(2, '0'))
+                    .join('')
+                    .toUpperCase();
+            } catch {
+                // Fall back to pure-JS SHA-1
+            }
+        }
+        return sha1FallbackHex(bytes);
+    };
+
+    const checkHibpBreach = async () => {
+        if (!hibpCheckBtn || !hibpResult || !analyzeInput) return;
+        const pwd = analyzeInput.value;
+        if (!pwd) return;
+
+        hibpCheckBtn.disabled = true;
+        hibpResult.className = 'p-2.5 rounded-lg text-xs font-medium border hibp-warn-box';
+        hibpResult.textContent = t('hibp_checking');
+
+        try {
+            const fullHash = await sha1Hex(pwd);
+            const prefix = fullHash.slice(0, 5);
+            const suffix = fullHash.slice(5);
+
+            const response = await fetch(`/api/hibp/${prefix}`, {
+                credentials: 'same-origin',
+                cache: 'no-store',
+            });
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            const body = await response.text();
+            let breachCount = 0;
+            for (const line of body.split(/\r?\n/)) {
+                const idx = line.indexOf(':');
+                if (idx === -1) continue;
+                const lineSuffix = line.slice(0, idx).trim().toUpperCase();
+                if (lineSuffix === suffix) {
+                    const parsed = parseInt(line.slice(idx + 1).trim(), 10);
+                    if (!Number.isNaN(parsed) && parsed > 0) {
+                        breachCount = parsed;
+                    }
+                    break;
+                }
+            }
+
+            if (breachCount > 0) {
+                const locale = i18n.getLang() === 'fr' ? 'fr-FR' : 'en-US';
+                hibpResult.className = 'p-2.5 rounded-lg text-xs font-medium border hibp-pwned-box';
+                hibpResult.textContent = t('hibp_pwned', { n: breachCount.toLocaleString(locale) });
+            } else {
+                hibpResult.className = 'p-2.5 rounded-lg text-xs font-medium border hibp-safe-box';
+                hibpResult.textContent = t('hibp_safe');
+            }
+        } catch (err) {
+            console.error('HIBP check failed:', err);
+            hibpResult.className = 'p-2.5 rounded-lg text-xs font-medium border hibp-warn-box';
+            hibpResult.textContent = t('hibp_error');
+        } finally {
+            hibpCheckBtn.disabled = false;
+        }
+    };
+
+    // --- Ephemeral Local QR Modal (Plain Text & Native Wi-Fi QR) ---
+    const escapeWifiField = (val) => String(val).replace(/([\\;,:"])/g, '\\$1');
+
+    const renderQrModalContent = () => {
+        if (!qrContainer || hasError || !currentPassword) return;
         qrContainer.innerHTML = '';
-        const svg = window.NovaPassQR ? window.NovaPassQR.createSvgElement(currentPassword) : null;
+
+        const isWifi = Boolean(qrWifiToggle && qrWifiToggle.checked);
+        if (qrWifiFields) {
+            qrWifiFields.classList.toggle('hidden', !isWifi);
+        }
+
+        let payload = currentPassword;
+        if (isWifi) {
+            const ssid = qrWifiSsid ? qrWifiSsid.value : '';
+            if (!ssid) {
+                const hint = document.createElement('p');
+                hint.className = 'text-xs opacity-70 px-4';
+                hint.textContent = t('qr_wifi_need_ssid');
+                qrContainer.appendChild(hint);
+                return;
+            }
+            const hiddenFlag = qrWifiHidden && qrWifiHidden.checked ? 'true' : 'false';
+            payload = `WIFI:T:WPA;S:${escapeWifiField(ssid)};P:${escapeWifiField(currentPassword)};H:${hiddenFlag};;`;
+        }
+
+        const svg = window.NovaPassQR ? window.NovaPassQR.createSvgElement(payload) : null;
         if (svg) {
             qrContainer.appendChild(svg);
         } else {
@@ -824,16 +1097,38 @@ document.addEventListener('DOMContentLoaded', () => {
             msg.textContent = t('qr_too_long');
             qrContainer.appendChild(msg);
         }
+    };
+
+    const openQrModal = () => {
+        if (!qrModal || !qrContainer || hasError || !currentPassword) return;
+        renderQrModalContent();
         qrModal.showModal();
     };
 
     if (qrModal && qrContainer) {
         qrModal.addEventListener('close', () => {
             qrContainer.innerHTML = '';
+            if (qrWifiSsid) qrWifiSsid.value = '';
         });
     }
+    if (qrWifiToggle) qrWifiToggle.addEventListener('change', renderQrModalContent);
+    if (qrWifiSsid) qrWifiSsid.addEventListener('input', renderQrModalContent);
+    if (qrWifiHidden) qrWifiHidden.addEventListener('change', renderQrModalContent);
 
-    // --- CSV Export ---
+    // --- CSV & Raw TXT Exports ---
+    const downloadBlob = (content, mimeType, filename) => {
+        const blob = new Blob([content], { type: mimeType });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', filename);
+        link.className = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
     const escapeCsvField = (value) => {
         let str = String(value ?? '');
         if (/^[=+\-@\t\r]/.test(str)) {
@@ -851,17 +1146,13 @@ document.addEventListener('DOMContentLoaded', () => {
             escapeCsvField(p.strength ? p.strength.time_to_crack : ''),
             escapeCsvField(p.strength ? p.strength.entropy : 0),
         ].join(',')).join('\n');
-        const csvContent = headers + rows;
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        const url = URL.createObjectURL(blob);
-        link.setAttribute('href', url);
-        link.setAttribute('download', 'passwords.csv');
-        link.className = 'hidden';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        downloadBlob(headers + rows, 'text/csv;charset=utf-8;', 'passwords.csv');
+    };
+
+    const exportToTxt = () => {
+        if (hasError || generatedPasswords.length === 0) return;
+        const txtContent = generatedPasswords.map(p => p.password).join('\n') + '\n';
+        downloadBlob(txtContent, 'text/plain;charset=utf-8;', 'passwords.txt');
     };
 
     // --- Dictionaries ---
@@ -907,13 +1198,64 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    // --- Optional 30s Clipboard Auto-Clear ---
+    const AUTOCLEAR_STORAGE_KEY = 'novapass-autoclear';
+    const AUTOCLEAR_DELAY_MS = 30_000;
+
+    if (clipboardAutoclearToggle) {
+        try {
+            clipboardAutoclearToggle.checked = window.localStorage.getItem(AUTOCLEAR_STORAGE_KEY) === 'true';
+        } catch {
+            // ignore storage errors
+        }
+        clipboardAutoclearToggle.addEventListener('change', () => {
+            try {
+                window.localStorage.setItem(AUTOCLEAR_STORAGE_KEY, String(clipboardAutoclearToggle.checked));
+            } catch {
+                // ignore
+            }
+            if (!clipboardAutoclearToggle.checked) {
+                clearTimeout(clipboardClearTimer);
+                pendingClipboardClear = false;
+            }
+        });
+    }
+
+    const executeClipboardClear = () => {
+        pendingClipboardClear = false;
+        copyTextToClipboard('').then(() => {
+            showToast(t('toast_clipboard_cleared'), 2000);
+        }).catch(() => {});
+    };
+
+    const scheduleClipboardAutoClear = () => {
+        clearTimeout(clipboardClearTimer);
+        pendingClipboardClear = false;
+        if (!clipboardAutoclearToggle || !clipboardAutoclearToggle.checked) return false;
+        clipboardClearTimer = setTimeout(() => {
+            if (typeof document.hasFocus === 'function' && !document.hasFocus()) {
+                pendingClipboardClear = true;
+            } else {
+                executeClipboardClear();
+            }
+        }, AUTOCLEAR_DELAY_MS);
+        return true;
+    };
+
+    window.addEventListener('focus', () => {
+        if (pendingClipboardClear) {
+            executeClipboardClear();
+        }
+    });
+
     // --- Copy Handlers ---
     const copyPassword = () => {
         if (hasError || !currentPassword) return;
         copyTextToClipboard(currentPassword).then(() => {
             copyButtonText.textContent = t('btn_copied');
             flashPasswordDisplay();
-            showToast(t('toast_copied'), 1800);
+            const willAutoClear = scheduleClipboardAutoClear();
+            showToast(willAutoClear ? t('toast_copied_autoclear') : t('toast_copied'), 2200);
             clearTimeout(copyButtonTimeout);
             copyButtonTimeout = setTimeout(() => { copyButtonText.textContent = t('btn_copy'); }, 2000);
         }).catch(err => { console.error('Error copying:', err); });
@@ -929,10 +1271,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (selectedPasswords.length > 0) {
             copyTextToClipboard(selectedPasswords.join('\n')).then(() => {
                 copySelectedButton.textContent = t('btn_copied');
-                const label = selectedPasswords.length === 1
-                    ? t('toast_copied_one')
-                    : t('toast_copied_many', { n: selectedPasswords.length });
-                showToast(label, 1800);
+                const willAutoClear = scheduleClipboardAutoClear();
+                const label = willAutoClear
+                    ? t('toast_copied_autoclear')
+                    : (selectedPasswords.length === 1
+                        ? t('toast_copied_one')
+                        : t('toast_copied_many', { n: selectedPasswords.length }));
+                showToast(label, 2200);
                 clearTimeout(copySelectedTimeout);
                 copySelectedTimeout = setTimeout(() => { copySelectedButton.textContent = t('btn_copy_selected'); }, 2000);
             }).catch(err => { console.error('Error copying selected:', err); });
@@ -1030,7 +1375,31 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Event Listeners ---
     if (tabPassword) tabPassword.addEventListener('click', () => setMode('password', true));
     if (tabPassphrase) tabPassphrase.addEventListener('click', () => setMode('passphrase', true));
+    if (tabKey) tabKey.addEventListener('click', () => setMode('key', true));
     if (tabAnalyze) tabAnalyze.addEventListener('click', () => setMode('analyze', false));
+
+    if (keyFormatSelect) {
+        keyFormatSelect.addEventListener('change', () => {
+            syncKeyBitsVisibility();
+            fetchPassword();
+        });
+    }
+    if (keyBitsSelect) {
+        keyBitsSelect.addEventListener('change', fetchPassword);
+    }
+
+    if (phoneticToggle && phoneticPanel) {
+        phoneticToggle.addEventListener('click', () => {
+            const willOpen = phoneticPanel.classList.contains('hidden');
+            phoneticPanel.classList.toggle('hidden', !willOpen);
+            phoneticToggle.setAttribute('aria-expanded', String(willOpen));
+            if (willOpen) renderPhoneticSpelling();
+        });
+    }
+
+    if (hibpCheckBtn) {
+        hibpCheckBtn.addEventListener('click', checkHibpBreach);
+    }
 
     if (quickPresets) {
         quickPresets.querySelectorAll('[data-preset]').forEach((btn) => {
@@ -1090,9 +1459,8 @@ document.addEventListener('DOMContentLoaded', () => {
             copyPassword();
         } else if (key === 'm') {
             e.preventDefault();
-            const nextMode = currentMode === 'password'
-                ? 'passphrase'
-                : (currentMode === 'passphrase' ? 'analyze' : 'password');
+            const order = ['password', 'passphrase', 'key', 'analyze'];
+            const nextMode = order[(order.indexOf(currentMode) + 1) % order.length];
             setMode(nextMode, nextMode !== 'analyze');
         }
     });
@@ -1112,12 +1480,14 @@ document.addEventListener('DOMContentLoaded', () => {
             i18n.toggle();
             syncLangButton();
             if (currentStrength) updateStrengthIndicator(currentStrength);
+            renderPhoneticSpelling();
             if (currentMode === 'analyze') runLocalAnalysis();
             showToast(t('toast_lang'), 1600);
         });
     }
 
     exportCsvButton.addEventListener('click', exportToCsv);
+    if (exportTxtButton) exportTxtButton.addEventListener('click', exportToTxt);
     copySelectedButton.addEventListener('click', copySelectedPasswords);
     selectAllPasswords.addEventListener('change', toggleSelectAll);
 

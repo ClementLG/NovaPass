@@ -6,17 +6,19 @@ A modern, security-hardened, and educational password & passphrase generator bui
 
 ## ✨ Features
 
-- **Three Modes in One Clean Interface:**
+- **Four Modes in One Clean Interface:**
   - **Password Mode:** CSPRNG-backed generation (`secrets`), 4 to 1024 characters, guaranteed inclusion of every active character set via uniform rejection sampling, character-type color coding (letters / digits / symbols), and exclusion presets (**Confusable** `i I l L 1 o O 0 |` and **URL / Shell-safe**).
   - **Passphrase Mode:** Diceware-style wordlists (**French alt Diceware** & **official EFF Large Wordlist**, 7,776 words each = ~12.9 bits/word), custom separators, and optional cryptographically random 2-digit number (`00–99`, +6.6 bits).
-  - **Analyze Mode (100% Local):** Audit any existing password strictly inside your browser — zero network requests — with entropy estimation, character diversity check, weak pattern detection (keyboard sequences, repetitions, dates, common words), and actionable advice.
+  - **Technical Key Mode:** Generate cryptographic **Hex** (128–512 bits), **Base64URL** (128–512 bits), or **UUID v4** (RFC 4122, 122 random bits) keys for API tokens, `SECRET_KEY`s, and encryption keys.
+  - **Analyze Mode (100% Local + Opt-in HIBP):** Audit any existing password strictly inside your browser — zero automatic network requests — with entropy estimation, character diversity check, weak pattern detection, and an **opt-in Have I Been Pwned k-Anonymity check** (only the first 5 SHA-1 characters are proxied via `/api/hibp/<prefix>` with `Add-Padding: true`).
 - **1-Click Quick Profiles:** `Standard`, `PIN`, `Wi-Fi`, `API Key`, and `Diceware`.
-- **Honest, Educational Entropy Engine:**
+- **Honest, Educational Entropy Engine & NATO Phonetic Spelling:**
   - Exact Shannon entropy via Inclusion-Exclusion when all active sets are required.
-  - Expandable **Details** breakdown comparing fast offline GPU cracking ($10^{11}$ guesses/s) vs. slow salted hashing (Argon2id / bcrypt at $10^4$ guesses/s), effective pool size, and live exclusion counts.
-- **Ephemeral Local QR Code & Batch Export:**
-  - Generate an SVG QR code 100% locally in the browser to transfer passwords to mobile devices without sending anything over the network.
-  - Generate up to 100 passwords at once, select/copy individual items, or export RFC 4180 CSV with CWE-1236 formula-injection protection.
+  - Expandable **Details** breakdown comparing fast offline GPU cracking ($10^{11}$ guesses/s) vs. slow salted hashing (Argon2id / bcrypt at $10^4$ guesses/s), effective pool size, live exclusion counts, and **NATO phonetic spelling** (localized FR / EN) for dictating or transcribing complex secrets without error.
+- **Ephemeral Local QR Code (Plain & Wi-Fi), Clipboard Auto-Clear & Batch Export:**
+  - Generate an SVG QR code 100% locally in the browser — with an optional **Wi-Fi QR Code (WPA/WPA2)** toggle for instant mobile onboarding.
+  - Optional **30-second automatic clipboard clearing** after copy.
+  - Generate up to 100 credentials at once, select/copy individual items, or export as **CSV** (RFC 4180 + CWE-1236 safe) or raw **TXT** (one per line).
 - **Modern UX & Accessibility:**
   - Calm Solar-Nova ambient aurora background with automatic Light / Dark theme detection + manual toggle.
   - Bilingual **FR / EN** interface with automatic browser language detection.
@@ -59,9 +61,11 @@ docker compose up -d --build
 | `TRUSTED_PROXY_HOPS` | `1` | Number of trusted reverse proxy hops (`2` if behind Cloudflare + Nginx/Traefik, `0` for direct access) |
 | `TRUSTED_HOSTS` | *(unset)* | Comma-separated allowed public hostnames (e.g. `novapass.example.com`) to prevent Host header spoofing |
 | `ENABLE_API_DOCS` | `false` | Enable `/apidocs` and `/apispec.json` (`ENABLE_SWAGGER` alias also supported) |
+| `ENABLE_HIBP` | `true` | Enable opt-in `/api/hibp/<prefix>` k-Anonymity breach check proxy |
 | `RATE_LIMIT_ENABLED` | `true` | Enable per-IP sliding-window rate limiting on `/api/*` |
 | `RATE_LIMIT_GENERATE` | `60` | Max `/api/generate` requests per client IP per window |
 | `RATE_LIMIT_DICTIONARIES` | `30` | Max `/api/dictionaries` requests per client IP per window |
+| `RATE_LIMIT_HIBP` | `20` | Max `/api/hibp/<prefix>` requests per client IP per window |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Sliding rate-limit window duration in seconds |
 | `FORCE_HSTS` | `false` | Force `Strict-Transport-Security` header (auto-enabled whenever `X-Forwarded-Proto: https`) |
 | `SECRET_KEY` | *(random)* | Optional Flask secret key (randomly generated via `secrets.token_hex(32)` if unset) |

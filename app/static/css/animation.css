@@ -350,6 +350,48 @@ body.nova-mode .slogan-accent {
     background-color: color-mix(in oklab, var(--color-primary) 16%, transparent);
 }
 
+/* --- NATO Phonetic Chips & HIBP Result Badges --- */
+.phonetic-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.45rem;
+    border-radius: 0.375rem;
+    font-size: 0.72rem;
+    background-color: color-mix(in oklab, var(--color-base-content) 7%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-base-content) 10%, transparent);
+}
+
+.hibp-safe-box {
+    background-color: rgba(52, 168, 122, 0.12);
+    border-color: rgba(52, 168, 122, 0.4);
+    color: #2c8f68;
+}
+
+[data-theme="luxury"] .hibp-safe-box {
+    color: #6ee7b7;
+}
+
+.hibp-pwned-box {
+    background-color: rgba(220, 91, 91, 0.14);
+    border-color: rgba(220, 91, 91, 0.45);
+    color: #c53d3d;
+}
+
+[data-theme="luxury"] .hibp-pwned-box {
+    color: #fca5a5;
+}
+
+.hibp-warn-box {
+    background-color: rgba(214, 152, 56, 0.14);
+    border-color: rgba(214, 152, 56, 0.4);
+    color: #a16c1b;
+}
+
+[data-theme="luxury"] .hibp-warn-box {
+    color: #fcd34d;
+}
+
 /* --- Balanced Strength Progress Colors in Both Themes --- */
 #strength-bar.progress-error,
 #analyze-bar.progress-error {

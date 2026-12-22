@@ -45,6 +45,7 @@ def create_app(config_overrides=None):
     # Re-evaluate dynamic runtime environment variables so per-app tests & overrides work cleanly
     docs_enabled_env = _env_bool('ENABLE_API_DOCS', _env_bool('ENABLE_SWAGGER', False))
     app.config['ENABLE_SWAGGER'] = docs_enabled_env
+    app.config['ENABLE_HIBP'] = _env_bool('ENABLE_HIBP', True)
     app.config['TRUSTED_PROXY_HOPS'] = _env_int('TRUSTED_PROXY_HOPS', 1)
     app.config['TRUSTED_HOSTS'] = _env_list('TRUSTED_HOSTS')
     app.config['FORCE_HSTS'] = _env_bool('FORCE_HSTS', False)
@@ -52,6 +53,7 @@ def create_app(config_overrides=None):
     app.config['RATE_LIMIT_WINDOW_SECONDS'] = _env_int('RATE_LIMIT_WINDOW_SECONDS', 60)
     app.config['RATE_LIMIT_GENERATE'] = _env_int('RATE_LIMIT_GENERATE', 60)
     app.config['RATE_LIMIT_DICTIONARIES'] = _env_int('RATE_LIMIT_DICTIONARIES', 30)
+    app.config['RATE_LIMIT_HIBP'] = _env_int('RATE_LIMIT_HIBP', 20)
     app.config['RATE_LIMIT_MAX_CLIENTS'] = _env_int('RATE_LIMIT_MAX_CLIENTS', 10_000)
     app.config['SESSION_COOKIE_SECURE'] = _env_bool('SESSION_COOKIE_SECURE', True)
 
@@ -84,6 +86,11 @@ def create_app(config_overrides=None):
             window_seconds=app.config['RATE_LIMIT_WINDOW_SECONDS'],
             max_clients=app.config['RATE_LIMIT_MAX_CLIENTS'],
         ),
+        '/api/hibp/': SlidingWindowRateLimiter(
+            max_requests=app.config['RATE_LIMIT_HIBP'],
+            window_seconds=app.config['RATE_LIMIT_WINDOW_SECONDS'],
+            max_clients=app.config['RATE_LIMIT_MAX_CLIENTS'],
+        ),
     }
 
     @app.before_request
@@ -98,9 +105,17 @@ def create_app(config_overrides=None):
             if origin and not _is_same_origin(origin):
                 return jsonify({"error": "Cross-origin requests are not allowed."}), 403
 
+        if request.path.startswith('/api/hibp/'):
+            sec_fetch_site = request.headers.get('Sec-Fetch-Site', '').strip().lower()
+            if sec_fetch_site == 'cross-site':
+                return jsonify({"error": "Cross-site requests are not allowed."}), 403
+
         # Per-client IP rate limiting (uses ProxyFix-resolved remote_addr behind proxy)
-        if app.config.get('RATE_LIMIT_ENABLED', True) and request.path in rate_limiters:
-            limiter = rate_limiters[request.path]
+        limiter = rate_limiters.get(request.path)
+        if limiter is None and request.path.startswith('/api/hibp/'):
+            limiter = rate_limiters['/api/hibp/']
+
+        if app.config.get('RATE_LIMIT_ENABLED', True) and limiter is not None:
             client_ip = request.remote_addr or 'unknown'
             allowed, remaining, reset_after = limiter.check(client_ip)
             g.rate_limit_headers = {

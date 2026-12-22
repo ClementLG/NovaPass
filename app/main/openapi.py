@@ -64,7 +64,7 @@ def build_openapi_spec() -> dict:
                                     "properties": {
                                         "mode": {
                                             "type": "string",
-                                            "enum": ["password", "passphrase"],
+                                            "enum": ["password", "passphrase", "key"],
                                             "default": "password",
                                         },
                                         "length": {
@@ -105,6 +105,18 @@ def build_openapi_spec() -> dict:
                                             "type": "boolean",
                                             "default": False,
                                             "description": "Append a cryptographically random 2-digit number (00-99) in passphrase mode (+6.6 bits)",
+                                        },
+                                        "key_format": {
+                                            "type": "string",
+                                            "enum": ["hex", "base64url", "uuid"],
+                                            "default": "hex",
+                                            "description": "Technical key encoding (key mode)",
+                                        },
+                                        "bits": {
+                                            "type": "integer",
+                                            "enum": [128, 192, 256, 384, 512],
+                                            "default": 256,
+                                            "description": "Key entropy in bits for hex/base64url (key mode)",
                                         },
                                     },
                                 }
@@ -152,6 +164,26 @@ def build_openapi_spec() -> dict:
                         "403": {"description": "Cross-origin or cross-site browser request blocked"},
                         "413": {"description": "Request payload too large (>16 KB)"},
                         "429": {"description": "Rate limit exceeded"},
+                    },
+                }
+            },
+            "/api/hibp/{prefix}": {
+                "get": {
+                    "summary": "k-Anonymity HIBP breach range proxy",
+                    "description": "Forwards only a 5-character SHA-1 hex prefix to HIBP with Add-Padding enabled.",
+                    "parameters": [
+                        {
+                            "name": "prefix",
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "string", "pattern": "^[0-9A-Fa-f]{5}$"},
+                        }
+                    ],
+                    "responses": {
+                        "200": {"description": "Plain-text list of matching SHA-1 hash suffixes and counts"},
+                        "400": {"description": "Invalid 5-char hex prefix"},
+                        "429": {"description": "Rate limit exceeded"},
+                        "503": {"description": "Upstream HIBP service unavailable"},
                     },
                 }
             },
