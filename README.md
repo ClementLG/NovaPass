@@ -48,9 +48,11 @@ Open `http://127.0.0.1:5000` in your browser (API docs available at `http://127.
 
 ### Production Behind a Reverse Proxy
 
-Edit [docker-compose.yml](docker-compose.yml) to set `TRUSTED_HOSTS` to your public domain and attach the service to your reverse proxy network (keep port `5000` unexposed on the host):
+Copy [.env.example](.env.example) to `.env`, set `TRUSTED_HOSTS` to your public domain, and attach the service in [docker-compose.yml](docker-compose.yml) to your reverse proxy network (keep port `5000` unexposed on the host):
 
 ```bash
+cp .env.example .env
+# Edit .env (set TRUSTED_HOSTS=novapass.example.com, etc.)
 docker compose up -d --build
 ```
 
