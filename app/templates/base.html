@@ -12,6 +12,7 @@
     <link href="{{ static_url('css/animation.css') }}" rel="stylesheet">
 
     <script src="{{ static_url('js/theme.js') }}"></script>
+    <script src="{{ static_url('js/i18n.js') }}"></script>
 </head>
 <body class="relative flex flex-col items-center justify-start lg:justify-center min-h-screen font-sans py-4">
 
@@ -31,6 +32,6 @@
     <div id="spark-layer" class="spark-layer" aria-hidden="true"></div>
     <div id="nova-toast" class="nova-toast" role="status" aria-live="polite"></div>
 
-    <script src="{{ static_url('js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -1,81 +1,98 @@
 # NovaPass 🔐
 
-A modern and feature-rich password and passphrase generator, built with Python/Flask and a responsive daisyUI frontend. This application is fully containerized with Docker for easy setup and deployment.
+A modern, security-hardened, and educational password & passphrase generator built with Python/Flask, Tailwind CSS v4, and daisyUI v5. Ready for self-hosted Internet deployment behind a reverse proxy.
 
-![NovaPassInterface](imgs/novapass.png) 
+![NovaPass Interface](imgs/novapass.png)
 
 ## ✨ Features
 
--   **Dual Generation Modes:** Create either standard random character **passwords** or memorable **passphrases** (diceware style).
--   **Highly Customizable Passwords:**
-    -   Custom length from 8 to 1024 characters.
-    -   Toggle Uppercase, Lowercase, Numbers, and Symbols.
-    -   Exclude specific characters to avoid ambiguity (e.g., O, 0, I, l).
--   **Configurable Passphrases:**
-    -   Choose the number of words.
-    -   Use custom separators.
-    -   Support for multiple external dictionary files.
--   **Real-time Strength Analysis:** An entropy-based progress bar and a "time to crack" estimate give instant feedback on the generated password's security.
--   **Modern & Responsive UI:**
-    -   A dynamic, two-column layout for desktop views with an animated slogan.
-    -   A clean, single-column layout for mobile.
-    -   Automatic Light/Dark theme based on system preference.
-    -   Smooth, fluid animated background.
--   **User-Friendly:** Includes integrated help and information modals, tooltips, and a one-click copy button.
--   **Ready for Deployment:** Fully containerized using Docker and Docker Compose for a consistent environment.
+- **Three Modes in One Clean Interface:**
+  - **Password Mode:** CSPRNG-backed generation (`secrets`), 4 to 1024 characters, guaranteed inclusion of every active character set via uniform rejection sampling, character-type color coding (letters / digits / symbols), and exclusion presets (**Confusable** `i I l L 1 o O 0 |` and **URL / Shell-safe**).
+  - **Passphrase Mode:** Diceware-style wordlists (**French alt Diceware** & **official EFF Large Wordlist**, 7,776 words each = ~12.9 bits/word), custom separators, and optional cryptographically random 2-digit number (`00–99`, +6.6 bits).
+  - **Analyze Mode (100% Local):** Audit any existing password strictly inside your browser — zero network requests — with entropy estimation, character diversity check, weak pattern detection (keyboard sequences, repetitions, dates, common words), and actionable advice.
+- **1-Click Quick Profiles:** `Standard`, `PIN`, `Wi-Fi`, `API Key`, and `Diceware`.
+- **Honest, Educational Entropy Engine:**
+  - Exact Shannon entropy via Inclusion-Exclusion when all active sets are required.
+  - Expandable **Details** breakdown comparing fast offline GPU cracking ($10^{11}$ guesses/s) vs. slow salted hashing (Argon2id / bcrypt at $10^4$ guesses/s), effective pool size, and live exclusion counts.
+- **Ephemeral Local QR Code & Batch Export:**
+  - Generate an SVG QR code 100% locally in the browser to transfer passwords to mobile devices without sending anything over the network.
+  - Generate up to 100 passwords at once, select/copy individual items, or export RFC 4180 CSV with CWE-1236 formula-injection protection.
+- **Modern UX & Accessibility:**
+  - Calm Solar-Nova ambient aurora background with automatic Light / Dark theme detection + manual toggle.
+  - Bilingual **FR / EN** interface with automatic browser language detection.
+  - Keyboard shortcuts (`G` Generate, `C` Copy, `M` Switch mode) and `prefers-reduced-motion` support.
+- **Hardened for Internet Exposure Behind a Reverse Proxy:**
+  - Strict zero-`unsafe-inline` Content Security Policy across the entire app (including native OpenAPI 3.0 docs).
+  - `Cache-Control: no-store` on HTML and API responses, HSTS behind TLS, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and cross-origin/cross-site (`Origin` & `Sec-Fetch-Site`) protection.
+  - `ProxyFix` support (`TRUSTED_PROXY_HOPS`), `TRUSTED_HOSTS` validation, bounded-memory per-IP rate limiting, 16 KB payload cap, and non-root read-only Docker container.
 
 ## 🛠️ Tech Stack
 
--   **Backend:** Python, Flask
--   **Frontend:** HTML, Tailwind CSS, daisyUI, Vanilla JavaScript
--   **WSGI Server:** Gunicorn
--   **Containerization:** Docker, Docker Compose
+- **Backend:** Python 3.13, Flask 3.1, Gunicorn 27 (native OpenAPI 3.0.3 spec — no legacy Flasgger)
+- **Frontend:** HTML, Tailwind CSS v4, daisyUI v5, Vanilla JavaScript (zero third-party CDNs)
+- **Containerization:** Docker, Docker Compose
 
 ## 🚀 Getting Started
 
-Follow these instructions to get a copy of the project up and running on your local machine.
+### Local Development (with hot-reload & API docs)
 
-### Prerequisites
+```bash
+git clone https://github.com/ClementLG/NovaPass.git
+cd NovaPass
+docker compose -f docker-compose.dev.yml up --build
+```
 
--   [Docker](https://www.docker.com/get-started) and Docker Compose
+Open `http://127.0.0.1:5000` in your browser (API docs available at `http://127.0.0.1:5000/apidocs` and OpenAPI JSON at `/apispec.json`).
 
-### Installation
+### Production Behind a Reverse Proxy
 
-1.  **Clone the repository**
-    ```bash
-    git clone https://github.com/ClementLG/NovaPass.git
-    cd novapass
-    ```
+Edit [docker-compose.yml](docker-compose.yml) to set `TRUSTED_HOSTS` to your public domain and attach the service to your reverse proxy network (keep port `5000` unexposed on the host):
 
-2.  **Create the dictionaries folder**
-    At the root of the project, create a folder named `dictionaries`. Place your wordlist files inside this folder (e.g., `english_ef.txt`, `french_diceware.txt`. Already included for quick start). The files must be plain text with **one word per line**.
+```bash
+docker compose up -d --build
+```
 
-3.  **Build and run with docker compose**
-    This single command will build the Docker image and start the application.
-    ```bash
-    docker-compose up --build
-    ```
+#### Environment Variables
 
-4.  **Access the application**
-    Once the container is running, open your web browser and navigate to:
-    ```
-    http://localhost:5000
-    ```
+| Variable | Default (Prod) | Description |
+| --- | --- | --- |
+| `TRUSTED_PROXY_HOPS` | `1` | Number of trusted reverse proxy hops (`2` if behind Cloudflare + Nginx/Traefik, `0` for direct access) |
+| `TRUSTED_HOSTS` | *(unset)* | Comma-separated allowed public hostnames (e.g. `novapass.example.com`) to prevent Host header spoofing |
+| `ENABLE_API_DOCS` | `false` | Enable `/apidocs` and `/apispec.json` (`ENABLE_SWAGGER` alias also supported) |
+| `RATE_LIMIT_ENABLED` | `true` | Enable per-IP sliding-window rate limiting on `/api/*` |
+| `RATE_LIMIT_GENERATE` | `60` | Max `/api/generate` requests per client IP per window |
+| `RATE_LIMIT_DICTIONARIES` | `30` | Max `/api/dictionaries` requests per client IP per window |
+| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Sliding rate-limit window duration in seconds |
+| `FORCE_HSTS` | `false` | Force `Strict-Transport-Security` header (auto-enabled whenever `X-Forwarded-Proto: https`) |
+| `SECRET_KEY` | *(random)* | Optional Flask secret key (randomly generated via `secrets.token_hex(32)` if unset) |
+
+#### Example Nginx Reverse Proxy Snippet
+
+```nginx
+location / {
+    proxy_pass http://novapass-web:5000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+    client_max_body_size 32k;
+}
+```
+
+### Custom Dictionaries
+
+Place plain-text `.txt` wordlists (one word per line) inside `./dictionaries/`. NovaPass automatically detects and caches them without restarting.
 
 ### Recompiling CSS (optional)
 
-This project includes a pre-compiled `output.css` file. If you want to make changes to the styles or HTML classes, you will need to recompile it.
+Pre-compiled CSS is included in `app/static/css/output.css`. To rebuild after editing templates or styles:
 
-1.  **Install Node.js dependencies:**
-    ```bash
-    npm install
-    ```
-
-2.  **Run the build command:**
-    ```bash
-    npm run build:css
-    ```
+```bash
+npm install
+npm run build:css
+```
 
 ## License
 
-This project is licensed under the GNU General Public License v3.0 (GPLv3) - see the LICENSE file for details.
+This project is licensed under the GNU General Public License v3.0 (GPLv3) - see the [LICENSE](LICENSE) file for details.

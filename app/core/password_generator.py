@@ -14,7 +14,7 @@ SLOW_HASH_GUESSES_PER_SEC = 10_000           # 10^4 guesses/s (Argon2id / bcrypt
 ALLOWED_PASSWORD_OPTIONS = frozenset({
     'length', 'upper', 'lower', 'digits', 'symbols', 'exclude_chars', 'require_all_sets',
 })
-ALLOWED_PASSPHRASE_OPTIONS = frozenset({'length', 'separator', 'dictionary'})
+ALLOWED_PASSPHRASE_OPTIONS = frozenset({'length', 'separator', 'dictionary', 'include_number'})
 
 
 def _get_config(key: str, default):
@@ -120,6 +120,7 @@ def get_strength_from_entropy(
     excluded_count: int = 0,
     active_sets: int = 0,
     required_all_sets: bool = False,
+    include_number: bool = False,
     warnings: list[str] | None = None,
 ):
     """Calculates password strength, crack-time estimates, and educational metadata."""
@@ -134,6 +135,7 @@ def get_strength_from_entropy(
             "excluded_count": excluded_count,
             "active_sets": active_sets,
             "required_all_sets": required_all_sets,
+            "include_number": include_number,
             "advice": "",
             "warnings": warnings or [],
         }
@@ -149,6 +151,7 @@ def get_strength_from_entropy(
             "excluded_count": excluded_count,
             "active_sets": active_sets,
             "required_all_sets": required_all_sets,
+            "include_number": include_number,
             "advice": "Zero entropy — only one possible combination exists.",
             "warnings": warnings or [],
         }
@@ -182,6 +185,7 @@ def get_strength_from_entropy(
         "excluded_count": excluded_count,
         "active_sets": active_sets,
         "required_all_sets": required_all_sets,
+        "include_number": include_number,
         "advice": advice,
         "warnings": warnings or [],
     }
@@ -391,9 +395,15 @@ def generate_password(
     return {"password": password, "strength": strength_info}
 
 
-def generate_passphrase(length: int = 4, separator: str = '-', dictionary: str = None) -> dict:
+def generate_passphrase(
+    length: int = 4,
+    separator: str = '-',
+    dictionary: str = None,
+    include_number: bool = False,
+) -> dict:
     """Generates a memorable passphrase from an external dictionary file."""
     length = _parse_int(length, 'length')
+    include_number = _parse_bool(include_number, 'include_number')
 
     if not isinstance(separator, str):
         raise ValueError("Invalid value for 'separator': expected a string.")
@@ -423,18 +433,21 @@ def generate_passphrase(length: int = 4, separator: str = '-', dictionary: str =
     if word_pool_size == 0:
         return {"password": "Error: Selected dictionary is empty or not found.", "strength": get_strength(0, 0), "error": True}
 
-    # Passphrase entropy depends solely on random word draws: H = W * log2(|dictionary|)
-    entropy = length * math.log2(word_pool_size)
+    # Passphrase entropy: H = W * log2(|dictionary|) + (log2(100) if 2-digit number added)
+    entropy = length * math.log2(word_pool_size) + (math.log2(100) if include_number else 0.0)
     strength_info = get_strength_from_entropy(
         entropy,
         pool_size=word_pool_size,
         pool_unit='words',
         excluded_count=0,
-        active_sets=1,
+        active_sets=2 if include_number else 1,
         required_all_sets=False,
+        include_number=include_number,
     )
 
-    chosen_words = [secrets.choice(words) for _ in range(length)]
-    passphrase = separator.join(chosen_words)
+    chosen_parts = [secrets.choice(words) for _ in range(length)]
+    if include_number:
+        chosen_parts.append(f"{secrets.randbelow(100):02d}")
+    passphrase = separator.join(chosen_parts)
 
     return {"password": passphrase, "strength": strength_info}

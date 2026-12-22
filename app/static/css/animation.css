@@ -275,9 +275,23 @@ body.nova-mode .slogan-accent {
     100% { transform: scale(1) rotate(360deg); }
 }
 
-/* --- Password Field Copy Micro-Pulse --- */
-#password-display {
+/* --- Password Field Display & Character-Type Color Coding --- */
+.password-display-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    user-select: text;
+    cursor: text;
+    scrollbar-width: thin;
     transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.password-display-box.is-overflowing {
+    justify-content: flex-start;
 }
 
 #password-display.copy-flash {
@@ -285,34 +299,94 @@ body.nova-mode .slogan-accent {
     border-color: #34a87a;
 }
 
+.char-letter {
+    color: var(--color-base-content);
+}
+
+[data-theme="bumblebee"] .char-digit {
+    color: #2563eb;
+}
+
+[data-theme="luxury"] .char-digit {
+    color: #7dd3fc;
+}
+
+[data-theme="bumblebee"] .char-symbol {
+    color: #b45309;
+}
+
+[data-theme="luxury"] .char-symbol {
+    color: #e6b956;
+}
+
+.char-placeholder {
+    opacity: 0.45;
+    font-family: inherit;
+    font-size: 1rem;
+}
+
+/* --- Mode Switcher & Quick Profile Pills --- */
+.mode-tab-active {
+    background-color: var(--color-primary);
+    color: var(--color-primary-content);
+    font-weight: 600;
+}
+
+.preset-pill {
+    font-size: 0.72rem;
+    padding: 0.22rem 0.65rem;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in oklab, var(--color-base-content) 16%, transparent);
+    background: transparent;
+    color: var(--color-base-content);
+    opacity: 0.75;
+    cursor: pointer;
+    transition: opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.preset-pill:hover {
+    opacity: 1;
+    border-color: var(--color-primary);
+    background-color: color-mix(in oklab, var(--color-primary) 16%, transparent);
+}
+
 /* --- Balanced Strength Progress Colors in Both Themes --- */
-#strength-bar.progress-error {
+#strength-bar.progress-error,
+#analyze-bar.progress-error {
     color: #dc5b5b;
 }
-#strength-bar.progress-error::-webkit-progress-value {
+#strength-bar.progress-error::-webkit-progress-value,
+#analyze-bar.progress-error::-webkit-progress-value {
     background-color: #dc5b5b;
 }
-#strength-bar.progress-error::-moz-progress-bar {
+#strength-bar.progress-error::-moz-progress-bar,
+#analyze-bar.progress-error::-moz-progress-bar {
     background-color: #dc5b5b;
 }
 
-#strength-bar.progress-warning {
+#strength-bar.progress-warning,
+#analyze-bar.progress-warning {
     color: #d69838;
 }
-#strength-bar.progress-warning::-webkit-progress-value {
+#strength-bar.progress-warning::-webkit-progress-value,
+#analyze-bar.progress-warning::-webkit-progress-value {
     background-color: #d69838;
 }
-#strength-bar.progress-warning::-moz-progress-bar {
+#strength-bar.progress-warning::-moz-progress-bar,
+#analyze-bar.progress-warning::-moz-progress-bar {
     background-color: #d69838;
 }
 
-#strength-bar.progress-success {
+#strength-bar.progress-success,
+#analyze-bar.progress-success {
     color: #34a87a;
 }
-#strength-bar.progress-success::-webkit-progress-value {
+#strength-bar.progress-success::-webkit-progress-value,
+#analyze-bar.progress-success::-webkit-progress-value {
     background-color: #34a87a;
 }
-#strength-bar.progress-success::-moz-progress-bar {
+#strength-bar.progress-success::-moz-progress-bar,
+#analyze-bar.progress-success::-moz-progress-bar {
     background-color: #34a87a;
 }
 

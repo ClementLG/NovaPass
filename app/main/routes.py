@@ -1,6 +1,7 @@
 import os
-from flask import render_template, jsonify, request, Blueprint, current_app
+from flask import abort, Blueprint, current_app, jsonify, render_template, request
 from app.core.password_generator import generate
+from app.main.openapi import build_openapi_spec
 
 main = Blueprint('main', __name__)
 
@@ -15,19 +16,24 @@ def healthz():
     return jsonify({"status": "ok"}), 200
 
 
+@main.route('/apidocs')
+@main.route('/apidocs/')
+def api_docs():
+    if not current_app.config.get('ENABLE_SWAGGER', False):
+        abort(404)
+    return render_template('apidocs.html')
+
+
+@main.route('/apispec.json')
+def api_spec():
+    if not current_app.config.get('ENABLE_SWAGGER', False):
+        abort(404)
+    return jsonify(build_openapi_spec())
+
+
 @main.route('/api/dictionaries')
 def get_dictionaries():
-    """
-    Get the list of available dictionaries
-    ---
-    responses:
-      200:
-        description: A list of available dictionaries
-        schema:
-          type: array
-          items:
-            type: string
-    """
+    """Returns the sorted list of available .txt dictionaries."""
     try:
         dict_path = os.path.realpath(current_app.config['DICTIONARY_DIR'])
         if not os.path.isdir(dict_path):
@@ -55,61 +61,7 @@ def get_dictionaries():
 
 @main.route('/api/generate', methods=['POST'])
 def api_generate_password():
-    """
-    Generate a password
-    ---
-    parameters:
-      - name: body
-        in: body
-        required: true
-        schema:
-          id: PasswordOptions
-          required:
-            - mode
-          properties:
-            mode:
-              type: string
-              description: The generation mode ('password' or 'passphrase')
-              enum: ['password', 'passphrase']
-            length:
-              type: integer
-              description: The length of the password or the number of words for a passphrase
-            num_words:
-              type: integer
-              description: Alias for length in passphrase mode
-            quantity:
-              type: integer
-              description: The number of passwords to generate
-            upper:
-              type: boolean
-              description: Include uppercase letters (password mode)
-            lower:
-              type: boolean
-              description: Include lowercase letters (password mode)
-            digits:
-              type: boolean
-              description: Include digits (password mode)
-            symbols:
-              type: boolean
-              description: Include symbols (password mode)
-            dictionary:
-              type: string
-              description: The dictionary to use for passphrase generation
-            separator:
-              type: string
-              description: Separator between words (passphrase mode)
-            exclude_chars:
-              type: string
-              description: Characters to exclude from the password
-            require_all_sets:
-              type: boolean
-              description: Ensure at least one character from each active set when length allows (default true)
-    responses:
-      200:
-        description: A list of generated passwords
-      400:
-        description: Invalid request parameters
-    """
+    """Generates passwords or passphrases based on validated JSON options."""
     try:
         raw_options = request.get_json(silent=True)
     except RecursionError:

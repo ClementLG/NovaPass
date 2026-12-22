@@ -3,7 +3,6 @@ import os
 import secrets
 from urllib.parse import urlparse
 from flask import Flask, g, jsonify, request, url_for
-from flasgger import Swagger
 from werkzeug.middleware.proxy_fix import ProxyFix
 from .config import Config, _env_bool, _env_int, _env_list
 from .core.rate_limiter import SlidingWindowRateLimiter
@@ -17,17 +16,6 @@ STRICT_CSP = (
     "connect-src 'self'; "
     "base-uri 'none'; "
     "form-action 'self'; "
-    "frame-ancestors 'none'; "
-    "object-src 'none'"
-)
-
-SWAGGER_CSP = (
-    "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline'; "
-    "style-src 'self' 'unsafe-inline'; "
-    "img-src 'self' data:; "
-    "font-src 'self' data:; "
-    "base-uri 'none'; "
     "frame-ancestors 'none'; "
     "object-src 'none'"
 )
@@ -55,7 +43,8 @@ def create_app(config_overrides=None):
     app.config.from_object(Config)
 
     # Re-evaluate dynamic runtime environment variables so per-app tests & overrides work cleanly
-    app.config['ENABLE_SWAGGER'] = _env_bool('ENABLE_SWAGGER', False)
+    docs_enabled_env = _env_bool('ENABLE_API_DOCS', _env_bool('ENABLE_SWAGGER', False))
+    app.config['ENABLE_SWAGGER'] = docs_enabled_env
     app.config['TRUSTED_PROXY_HOPS'] = _env_int('TRUSTED_PROXY_HOPS', 1)
     app.config['TRUSTED_HOSTS'] = _env_list('TRUSTED_HOSTS')
     app.config['FORCE_HSTS'] = _env_bool('FORCE_HSTS', False)
@@ -81,10 +70,6 @@ def create_app(config_overrides=None):
             x_prefix=proxy_hops,
         )
 
-    swagger_enabled = bool(app.config.get('ENABLE_SWAGGER', False))
-    if swagger_enabled:
-        Swagger(app)
-
     if not app.config.get('SECRET_KEY'):
         app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY') or secrets.token_hex(32)
 
@@ -103,12 +88,6 @@ def create_app(config_overrides=None):
 
     @app.before_request
     def enforce_request_protections():
-        # Block Swagger UI external spec URL injection if Swagger is enabled
-        if swagger_enabled and request.path.startswith('/apidocs'):
-            lowered_args = {k.lower() for k in request.args.keys()}
-            if lowered_args & {'url', 'configurl'}:
-                return jsonify({"error": "External Swagger spec URLs are not allowed."}), 400
-
         # Block cross-site browser requests against state/compute API endpoints
         if request.path == '/api/generate' and request.method == 'POST':
             sec_fetch_site = request.headers.get('Sec-Fetch-Site', '').strip().lower()
@@ -139,10 +118,7 @@ def create_app(config_overrides=None):
 
     @app.after_request
     def apply_security_headers(response):
-        is_swagger_path = swagger_enabled and request.path.startswith(
-            ('/apidocs', '/flasgger_static', '/apispec_1.json')
-        )
-        response.headers.setdefault('Content-Security-Policy', SWAGGER_CSP if is_swagger_path else STRICT_CSP)
+        response.headers.setdefault('Content-Security-Policy', STRICT_CSP)
         response.headers.setdefault('X-Content-Type-Options', 'nosniff')
         response.headers.setdefault('X-Frame-Options', 'DENY')
         response.headers.setdefault('Referrer-Policy', 'no-referrer')
@@ -166,7 +142,7 @@ def create_app(config_overrides=None):
             response.headers['Pragma'] = 'no-cache'
             response.headers['Expires'] = '0'
 
-        if request.path.startswith('/api/') or request.path == '/healthz':
+        if request.path.startswith('/api/') or request.path in ('/healthz', '/apidocs', '/apispec.json'):
             response.headers.setdefault('X-Robots-Tag', 'noindex, nofollow')
 
         return response
