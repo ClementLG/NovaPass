@@ -26,7 +26,7 @@ USER appuser
 # 6. Expose the application port and define healthcheck
 EXPOSE 5000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/healthz', timeout=3)" || exit 1
+    CMD python -c "import os, urllib.request; hosts = [h.strip() for h in os.environ.get('TRUSTED_HOSTS', '').split(',') if h.strip()]; h = hosts[0] if hosts else ''; h = ('healthcheck' + h) if h.startswith('.') else h; hdrs = {'Host': h} if h else {}; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:5000/healthz', headers=hdrs), timeout=3)" || exit 1
 
 # 7. Run with Gunicorn using hardened worker and HTTP parsing limits
 CMD [ \
